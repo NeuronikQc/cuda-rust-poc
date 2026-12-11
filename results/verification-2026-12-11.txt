@@ -1,5 +1,5 @@
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T21:18:27Z
+Date: 2026-12-11T21:31:28Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -8,6 +8,7 @@ Reproduce with: ./build.sh && ./tests/run-all.sh
 
 == Build ==
 rustc -O src/atom_max_u64.rs -> bin/atom_max_u64
+rustc -O src/atom_min_u64.rs -> bin/atom_min_u64
 rustc -O src/bandwidth.rs -> bin/bandwidth
 rustc -O src/bench.rs -> bin/bench
 rustc -O src/bitonic_f32.rs -> bin/bitonic_f32
@@ -870,6 +871,7 @@ warning: 7 warnings emitted
 
 rustc -O src/softmax.rs -> bin/softmax
 rustc -O src/strided_2d_copy.rs -> bin/strided_2d_copy
+rustc -O src/strided_copy_f32.rs -> bin/strided_copy_f32
 rustc -O src/sum_squares.rs -> bin/sum_squares
 rustc -O src/topk_f64.rs -> bin/topk_f64
 warning: unused variable: `cnt`
@@ -899,7 +901,7 @@ rustc -O src/transpose_f64.rs -> bin/transpose_f64
 rustc -O src/transpose.rs -> bin/transpose
 rustc -O src/verify.rs -> bin/verify
 rustc -O src/zerocopy.rs -> bin/zerocopy
-OK: 70 binaries in bin/
+OK: 72 binaries in bin/
 --- managed (exit 0, attempt 1) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
@@ -909,16 +911,16 @@ sample c[17]=51 c[100]=300
 OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
 --- verify (exit 0, attempt 1) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 0.087 ms
+JIT time: 0.876 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=0.023 ms/launch
+Steady: launch=0 sync=0 time=1.241 ms/launch
 OK: 'Exact result: YES' found in verify
 --- bench (exit 0, attempt 1) ---
-JIT first launch: 1.167 ms
-Steady-state (10 launches): 0.034 ms/launch
+JIT first launch: 6.458 ms
+Steady-state (10 launches): 2.024 ms/launch
 Exact result: YES
-Effective throughput: 373406.8 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 6216.0 GB/s (traffic 12.58 MB/launch)
 OK: 'Exact result: YES' found in bench
 --- saxpy (exit 0, attempt 1) ---
 AllocManaged a: 0
@@ -964,9 +966,9 @@ Sum of squares: 93822844764160 expected 93822844764160 OK
 OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
 --- bandwidth (exit 0, attempt 1) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 0.929 ms
-Steady-state (5 launches): 0.829 ms/launch
-Effective bandwidth: 150.7 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 2.078 ms
+Steady-state (5 launches): 1.677 ms/launch
+Effective bandwidth: 74.5 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 OK: 'Copy verified: YES' found in bandwidth
 --- scan (exit 0, attempt 1) ---
@@ -1339,22 +1341,36 @@ cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Clz_loop_b32 check: EXACT (out[0]=32 out[65535]=0)
 OK: 'Clz_loop_b32 check: EXACT' found in clz_loop_b32
+--- atom_min_u64 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Atom_min_u64 check: EXACT (gpu=0 ref=0)
+OK: 'Atom_min_u64 check: EXACT' found in atom_min_u64
+--- strided_copy_f32 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Strided_copy_f32 check: EXACT (out[0]=11 out[65535]=150)
+OK: 'Strided_copy_f32 check: EXACT' found in strided_copy_f32
 --- softmax (exit 0, attempt 1) ---
 launch exp: 0
 sync exp: 0
 launch div: 0
 sync div: 0
-Softmax check: OK (max relative error 1.69e-6, tolerance 1e-4)
+Softmax check: OK (max relative error 2.04e-6, tolerance 1e-4)
 OK: 'Softmax check: OK' found in softmax
 --- diag (exit 0, attempt 1) ---
-cuDevicePrimaryCtxRetain: 0 ctx=0xafce39d58400
+cuDevicePrimaryCtxRetain: 0 ctx=0xc6b11daef400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xafce39d58400
+cuCtxGetCurrent: 0 cur=0xc6b11daef400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 OK: 'cuInit: 0' found in diag
 --- memtest (exit 0, attempt 1) ---
-cuMemAllocManaged: 0 p=0xee5020000000
+cuMemAllocManaged: 0 p=0xe42020000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000

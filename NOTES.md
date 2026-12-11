@@ -282,6 +282,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - **PTX REJECTED (218)**: `bfind.b32` (find most-significant set bit). The GB10 driver JIT rejects it; pivoted to `clz_loop_b32` (loop-based leading-zero count using only validated instructions). The `bfind_b32.rs` file was removed before commit.
 - Suite: 69 programs, ALL TESTS PASS. shellcheck clean. README updated (69 programs). COMPLETE-DOSSIER.md regenerated (467,672 bytes, 99 sections).
 
+### Round 31 (2026-12-11): atom_min_u64 + strided_copy_f32
+
+- Added `src/atom_min_u64.rs`: min of 65536 u64 integers via `atom.global.min.u64`. Input values 0..255 as u64. Accumulator initialized to `u64::MAX` host-side so min(MAX, values) = min of values (values are 0..255 -> min = 0). Bit-exact vs a CPU reference. Result **EXACT** (gpu=0, ref=0). No bugs: EXACT on the first attempt. This validated a NEW atomic instruction: `atom.global.min.u64` (companion to `atom.global.max.u64` validated in round 30).
+- Added `src/strided_copy_f32.rs`: copy a 256x256 f32 matrix whose INPUT is stored with a row stride of 272 (padding) into a contiguous 256x256 OUTPUT. The existing `strided_2d_copy` is u32; this is the f32 version. `out[r*256+c] = in[r*272+c]` via `div.u32`/`mul.lo.u32`/`sub.u32` for index decomposition. Integer values -> exact. Result **EXACT** (out[0]=11, out[65535]=150). One bug caught: the Rust `% 256 as f32` operator-precedence bug AGAIN (parsed as `u32 % f32`) -> fixed by parenthesizing `(((...) % 256) as f32)`.
+- Suite: 71 programs, ALL TESTS PASS. shellcheck clean. README updated (71 programs). COMPLETE-DOSSIER.md regenerated (478,537 bytes, 101 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

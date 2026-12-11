@@ -94,6 +94,8 @@ expect scan_u64        "Scan_u64 check: EXACT"
 expect popc_b32        "Popc_b32 check: EXACT"
 expect atom_max_u64    "Atom_max_u64 check: EXACT"
 expect clz_loop_b32    "Clz_loop_b32 check: EXACT"
+expect atom_min_u64    "Atom_min_u64 check: EXACT"
+expect strided_copy_f32 "Strided_copy_f32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
