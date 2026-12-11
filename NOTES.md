@@ -338,6 +338,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - **New lesson**: `selp.type d, a, b, p` = p ? a : b (first operand when predicate true). Always verify operand order against the PTX ISA, not memory.
 - Suite: 87 programs, ALL TESTS PASS. shellcheck clean. README updated (87 programs). COMPLETE-DOSSIER.md regenerated (573,428 bytes, 117 sections).
 
+### Round 40 (2026-12-11): ceil_f64 + min3_f64
+
+- Added `src/ceil_f64.rs`: ceiling of a f64 array. Algorithm: `t = cvt.rni.u32.f64(x)` (round-to-nearest); `u = cvt.rn.f64.u32(t)` (back to f64, exact since t <= 65535); `p = (u < x)`; `out = u + (p ? 1 : 0) = selp(1.0, 0.0, p) + u`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64(x,x)`. Input `((i*37+11)%256) + 0.25` (fraction 0.25 -> rni rounds down, u=x-0.25<x, p=true, ceil=u+1=integer above). Bit-exact vs CPU ceil. Result **EXACT** (out[0]=12, out[65535]=231). No bugs: EXACT on the first attempt.
+- Added `src/min3_f64.rs`: min of three f64 arrays via nested `setp.gt.f64` + `selp.f64` (`min(a,b)` then `min(t1,c)`). **Same `selp` operand-order bug as round 39** — `selp.type d, a, b, p` returns **a when p true**, **b when p false**; first draft had operands swapped (`got -117 expected -125`). Fixed by swapping operands. Result **EXACT** (out[0]=-125, out[65535]=40).
+- **Reinforced lesson**: the `selp` operand-order bug recurred (rounds 39 + 40). The EXACT verification gate caught it both times. Always write `selp(d, first, second, p)` = `p ? first : second` and verify against the PTX ISA.
+- Suite: 89 programs, ALL TESTS PASS. shellcheck clean. README updated (89 programs). COMPLETE-DOSSIER.md regenerated (584,818 bytes, 119 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
