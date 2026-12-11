@@ -94,6 +94,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/hist_u64.rs`](src/hist_u64.rs) | Histogram of 65536 u64 values bucketed by low 8 bits (`ld.global.u32` low-half + `and.b32` + `atom.global.add.u32`, bit-exact) | **EXACT** |
 | [`src/abs_f64.rs`](src/abs_f64.rs) | Absolute value of a f64 array via `selp.f64`+`sub.f64`+`setp.lt.f64` (`zero=x−x`, `negx=0−x`, `p=(x<0)`; integer-valued → exact) | **EXACT** |
 | [`src/transpose_u32.rs`](src/transpose_u32.rs) | Transpose a 256×256 u32 matrix `out[c·n+r]=in[r·n+c]` (one output element/thread via `div.u32`/`mul.lo.u32`/`sub.u32`, permutation → exact) | **EXACT** |
+| [`src/convert_f64_f32.rs`](src/convert_f64_f32.rs) | Convert a f64 array to f32 via `cvt.rn.f32.f64` (note: `cvt.rn.f64.f32` is REJECTED, but `cvt.rn.f32.f64` works; input multiples of 0.125 exactly representable → bit-exact) | **EXACT** |
+| [`src/round_f64_u32.rs`](src/round_f64_u32.rs) | Round a f64 array to u32 via `cvt.rni.u32.f64` (input fraction 0.25, never a tie → rounds down, matching Rust `.round()`, bit-exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -151,7 +153,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 83 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 85 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

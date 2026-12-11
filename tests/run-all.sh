@@ -108,6 +108,8 @@ expect monte_carlo_pi    "Monte_carlo_pi check: EXACT"
 expect hist_u64          "Hist_u64 check: EXACT"
 expect abs_f64           "Abs_f64 check: EXACT"
 expect transpose_u32     "Transpose_u32 check: EXACT"
+expect convert_f64_f32   "Convert_f64_f32 check: EXACT"
+expect round_f64_u32     "Round_f64_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

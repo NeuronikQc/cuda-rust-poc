@@ -325,6 +325,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/transpose_u32.rs`: transpose a 256x256 u32 matrix. `out[c*n+r] = in[r*n+c]`. Each thread handles one OUTPUT element: `c = tid/n`, `r = tid%n`, `in_idx = r*n+c`. `ld/st.global.u32` + `div.u32`/`mul.lo.u32`/`sub.u32` (all validated). Integer values -> exact (a permutation). Result **EXACT** (out[0]=11, out[65535]=230). No bugs: EXACT on the first attempt.
 - Suite: 83 programs, ALL TESTS PASS. shellcheck clean. README updated (83 programs). COMPLETE-DOSSIER.md regenerated (551,400 bytes, 113 sections).
 
+### Round 38 (2026-12-11): convert_f64_f32 + round_f64_u32
+
+- Added `src/convert_f64_f32.rs`: convert a f64 array to f32 via `cvt.rn.f32.f64` (validated; note `cvt.rn.f64.f32` is REJECTED, but `cvt.rn.f32.f64` works). Input `((i*37+11)%1000)/8.0` (multiples of 0.125, exactly representable in f32) -> exact. Bit-exact vs CPU `as f32`. Result **EXACT** (out[0]=1.375, out[65535]=100.75). No bugs: EXACT on the first attempt.
+- Added `src/round_f64_u32.rs`: round a f64 array to u32 via `cvt.rni.u32.f64` (validated). Input `((i*37+11)%256) + 0.25` (fractional part 0.25, never a tie -> rni rounds down, matching Rust `.round()`). Bit-exact vs CPU `.round()`. Result **EXACT** (out[0]=11, out[65535]=230). No bugs: EXACT on the first attempt.
+- Suite: 85 programs, ALL TESTS PASS. shellcheck clean. README updated (85 programs). COMPLETE-DOSSIER.md regenerated (561,612 bytes, 115 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
