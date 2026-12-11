@@ -56,6 +56,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/matvec_f64.rs`](src/matvec_f64.rs) | Matrix-vector product y=A·x (256×256 f64, `mul.f64`+`add.f64`, `cvt.rn.f64.u32` zero-init, exact < 2⁵³) | **EXACT** |
 | [`src/hist2d_f64.rs`](src/hist2d_f64.rs) | 2D joint histogram of two 4096-element integer signals into a 16×16 grid (`atom.global.add.f64`, exact integer counts) | **EXACT** |
 | [`src/block_reduce_f64.rs`](src/block_reduce_f64.rs) | Two-step f64 reduction: 256 threads × 256 elements into partials, then `atom.global.add.f64` (exact < 2⁵³) | **EXACT** |
+| [`src/conv2d_f64.rs`](src/conv2d_f64.rs) | 3×3 sharpen convolution on a 256×256 f64 image (weights via global-memory array, edge clamp, exact) | **EXACT** |
+| [`src/prefix_f64_multiblock.rs`](src/prefix_f64_multiblock.rs) | Multi-block f64 prefix sum (3 kernels: block sums, exclusive offsets, apply; N=8192, exact < 2⁵³) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -113,7 +115,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 45 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 47 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
