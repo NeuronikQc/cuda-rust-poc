@@ -82,6 +82,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/clz_loop_b32.rs`](src/clz_loop_b32.rs) | Leading-zero count of 65536 u32 via a shift loop (`setp.eq.u32`+`shr.u32`+`add.u32`+`sub.u32`, bit-exact vs `leading_zeros()`; pivoted from `bfind.b32` which the driver rejects) | **EXACT** |
 | [`src/atom_min_u64.rs`](src/atom_min_u64.rs) | Min of 65536 u64 integers via `atom.global.min.u64` (accumulator init `u64::MAX` host-side, bit-exact) | **EXACT** |
 | [`src/strided_copy_f32.rs`](src/strided_copy_f32.rs) | Copy a 256×256 f32 matrix from a row-stride-272 (padded) input into a contiguous output via `div.u32`/`mul.lo.u32`/`sub.u32` (f32 version of the u32 `strided_2d_copy`, integer → exact) | **EXACT** |
+| [`src/gather_u64.rs`](src/gather_u64.rs) | Gather 65536 u64 values `out[i]=in[(i·7+13)%n]` (gcd(7,65536)=1 → bijection via `seen[]`, `ld/st.global.u64`, integer → exact) | **EXACT** (bijection) |
+| [`src/scatter_u32.rs`](src/scatter_u32.rs) | Scatter 65536 u32 values `out[(i·7+13)%n]=values[i]` (inverse of gather, bijective → every slot written once, `st.global.u32` to computed indices, integer → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -139,7 +141,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 71 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 73 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

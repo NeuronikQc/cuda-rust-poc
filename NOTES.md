@@ -288,6 +288,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/strided_copy_f32.rs`: copy a 256x256 f32 matrix whose INPUT is stored with a row stride of 272 (padding) into a contiguous 256x256 OUTPUT. The existing `strided_2d_copy` is u32; this is the f32 version. `out[r*256+c] = in[r*272+c]` via `div.u32`/`mul.lo.u32`/`sub.u32` for index decomposition. Integer values -> exact. Result **EXACT** (out[0]=11, out[65535]=150). One bug caught: the Rust `% 256 as f32` operator-precedence bug AGAIN (parsed as `u32 % f32`) -> fixed by parenthesizing `(((...) % 256) as f32)`.
 - Suite: 71 programs, ALL TESTS PASS. shellcheck clean. README updated (71 programs). COMPLETE-DOSSIER.md regenerated (478,537 bytes, 101 sections).
 
+### Round 32 (2026-12-11): gather_u64 + scatter_u32
+
+- Added `src/gather_u64.rs`: gather 65536 u64 values: `out[i] = in[(i*7+13) % n]`. gcd(7, 65536)=1 -> the index mapping is a bijection; verified with a `seen[]` multiset check. Integer values -> exact. Mirrors `gather_f64` but in u64 (`ld/st.global.u64`, all validated). Result **EXACT** (bijection=YES, sum=8355840 = 256*32640, matching the gather/gather_f64 programs — bijection preserves the sum). No bugs: EXACT on the first attempt.
+- Added `src/scatter_u32.rs`: scatter 65536 u32 values: `out[(i*7+13) % n] = values[i]`. The inverse of gather. gcd(7, 65536)=1 -> the index mapping is a bijection, so every out[j] is written exactly once; verified element-wise. Integer values -> exact. Uses `st.global.u32` to computed indices (all validated). Result **EXACT** (out[0]=52, out[65535]=193). No bugs: EXACT on the first attempt.
+- Suite: 73 programs, ALL TESTS PASS. shellcheck clean. README updated (73 programs). COMPLETE-DOSSIER.md regenerated (490,094 bytes, 103 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
