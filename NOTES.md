@@ -251,6 +251,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/prefix_f64_bar.rs`: inclusive prefix sum of 4096 f64 elements in a single block of 1024 threads, each thread handling 4 contiguous elements. Three buffers: totals (preserved thread totals), bufA/bufB (Hillis-Steele ping-pong scan). Phase 1: local inclusive prefix of 4 elements into out[] + thread total into totals[tid]. Phase 2: copy totals to bufA, Hillis-Steele scan (10 steps, d=1..512) with `bar.sync` between phases; result lands in bufA. Phase 3: base = bufA[tid] - totals[tid] (exclusive prefix); out[tid*4+j] += base. Max prefix = 4096*255 = 1,044,480 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (out[0]=11, out[4095]=522240). No bugs: EXACT on the first attempt (design was reworked once before coding to avoid a flawed exclusive-prefix phase).
 - Suite: 59 programs, ALL TESTS PASS. shellcheck clean. README updated (59 programs). COMPLETE-DOSSIER.md regenerated (397,691 bytes, 89 sections).
 
+### Round 26 (2026-12-11): bitonic_f64_1024 + hist2d_f32
+
+- Added `src/bitonic_f64_1024.rs`: bitonic sort of 1024 f64 elements (single block of 1024 threads, one element per thread). Mirrors `bitonic_f64_512` exactly: dynamic k/j loop, partner `i+j-2*(i&j)` via `and.b32`/`add.u32`/`mul.lo.u32`/`sub.u32`, `setp.lt.f64`+`selp.f64` for min/max, `bar.sync` between read and write phases; only the entry name and the outer-loop limit (`%r2 <= 1024`, 10 phases) changed. Sorts 1024 distinct f64 integers (deterministic LCG shuffle); verified sorted ascending + sum preservation. Result **EXACT** (data[0]=0, data[1023]=1023). No bugs: EXACT on the first attempt.
+- Added `src/hist2d_f32.rs`: 2D joint histogram of two 4096-element integer signals into 16x16=256 bins via `atom.global.add.f32`. Count 1.0 via `mov.f32` immediate `0f3F800000` (validated in `hist_f32`). Sum of 4096 counts in f32 = exactly 4096 (integers < 2^24 are exact in f32). Per-bin comparison vs a CPU reference + total check. Result **EXACT** (sum=4096, expected=4096, total_ok=true). No bugs: EXACT on the first attempt.
+- Suite: 61 programs, ALL TESTS PASS. shellcheck clean. README updated (61 programs). COMPLETE-DOSSIER.md regenerated (411,425 bytes, 91 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

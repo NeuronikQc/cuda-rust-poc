@@ -84,6 +84,8 @@ expect gather_f64    "Gather_f64 check: EXACT"
 expect dot_f64_big   "Dot_f64_big check: EXACT"
 expect saxpy_f64     "Saxpy_f64 check: EXACT"
 expect prefix_f64_bar "Prefix_f64_bar check: EXACT"
+expect bitonic_f64_1024 "Bitonic_f64_1024 check: EXACT"
+expect hist2d_f32      "Hist2d_f32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
