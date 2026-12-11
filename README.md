@@ -86,6 +86,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/scatter_u32.rs`](src/scatter_u32.rs) | Scatter 65536 u32 values `out[(i·7+13)%n]=values[i]` (inverse of gather, bijective → every slot written once, `st.global.u32` to computed indices, integer → exact) | **EXACT** |
 | [`src/brev_b32.rs`](src/brev_b32.rs) | Reverse the bit order of 65536 u32 via `brev.b32` (validated this round; input = Knuth multiplicative hash over the full 32-bit range, bit-exact vs `reverse_bits()`) | **EXACT** |
 | [`src/reduce_u32_minmax.rs`](src/reduce_u32_minmax.rs) | Min/max of 65536 u32 integers via `atom.global.min.u32`+`atom.global.max.u32` (min init `u32::MAX`, max init 0, bit-exact) | **EXACT** |
+| [`src/xorshift32.rs`](src/xorshift32.rs) | Marsaglia 32-bit PRNG, 4 rounds/thread, deterministic seed-derived (bit-exact vs CPU; `xor.b32`/`shl.b32`/`shr.u32`) | **EXACT** |
+| [`src/matmul_u32.rs`](src/matmul_u32.rs) | Integer matrix multiply C=A·B, 128×128 u32 (max sum 8,323,200 < 2³², no overflow; `mul.lo.u32`/`add.u32`, bit-exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -143,7 +145,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 75 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 77 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

@@ -301,6 +301,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/reduce_u32_minmax.rs`: min/max of 65536 u32 integers via `atom.global.min.u32` + `atom.global.max.u32` (both validated). Input values 0..255. min accumulator init `u32::MAX` host-side -> min(MAX, values) = true min; max init 0 -> max(0, values) = true max. Bit-exact vs a CPU reference. Result **EXACT** (min gpu=0 ref=0, max gpu=255 ref=255). No bugs: EXACT on the first attempt.
 - Suite: 75 programs, ALL TESTS PASS. shellcheck clean. README updated (75 programs). COMPLETE-DOSSIER.md regenerated (500,456 bytes, 105 sections).
 
+### Round 34 (2026-12-11): xorshift32 + matmul_u32
+
+- Added `src/xorshift32.rs`: Marsaglia 32-bit PRNG, 4 rounds/thread, deterministic (seed-derived) so bit-exact vs a CPU reference. seed = `(i*2654435761)|1` (odd -> non-zero state). Uses `xor.b32`/`shl.b32`/`shr.u32` (all validated). Result **EXACT** (out[0]=0x1255994f, out[65535]=0xf9daae97). One bug caught: symbolic register names (`%r_state`, `%r_i`, `%r_c13`...) are NOT covered by `.reg .u32 %r<16>` (which only yields `%r0`..`%r15`) -> `cuModuleLoadData: 218`. Fixed by using numeric registers `%r0`..`%r15` only.
+- Added `src/matmul_u32.rs`: integer matrix multiply C = A*B, 128x128 u32. A[i]=(i*37+11)%256, B[i]=(i*53+7)%256. Each output = sum of 128 products (max 255*255=65025, sum max 128*65025=8323200 < 2^32, no overflow). Bit-exact vs a CPU reference (u32 wrapping, no overflow). Uses `mul.lo.u32`/`add.u32`/`ld/st.global.u32` (all validated). Result **EXACT** (C[0]=1153728, C[16383]=2389120). No bugs: EXACT on the first attempt.
+- Suite: 77 programs, ALL TESTS PASS. shellcheck clean. README updated (77 programs). COMPLETE-DOSSIER.md regenerated (514,081 bytes, 107 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

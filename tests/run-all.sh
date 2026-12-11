@@ -100,6 +100,8 @@ expect gather_u64      "Gather_u64 check: EXACT"
 expect scatter_u32     "Scatter_u32 check: EXACT"
 expect brev_b32         "Brev_b32 check: EXACT"
 expect reduce_u32_minmax "Reduce_u32_minmax check: EXACT"
+expect xorshift32       "Xorshift32 check: EXACT"
+expect matmul_u32       "Matmul_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
