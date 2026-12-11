@@ -1,0 +1,6 @@
+# Binaires compilés (reproductibles via build.sh)
+bin/
+*.o
+
+# Fichiers système
+.DS_Store
