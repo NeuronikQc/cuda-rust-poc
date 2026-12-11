@@ -345,6 +345,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - **Reinforced lesson**: the `selp` operand-order bug recurred (rounds 39 + 40). The EXACT verification gate caught it both times. Always write `selp(d, first, second, p)` = `p ? first : second` and verify against the PTX ISA.
 - Suite: 89 programs, ALL TESTS PASS. shellcheck clean. README updated (89 programs). COMPLETE-DOSSIER.md regenerated (584,818 bytes, 119 sections).
 
+### Round 41 (2026-12-11): clamp_f64 + floor_f64
+
+- Added `src/clamp_f64.rs`: clamp a f64 array to [lo, hi] via two `selp.f64`. `lo = -50.0`, `hi = 50.0` (via `cvt.rn.f64.u32` + `sub.f64` for negative). Algorithm: `t1 = (x < lo) ? lo : x`; `out = (t1 > hi) ? hi : t1`. Input `((i*37+11)%256 - 128)` integer-valued -> exact. Result **EXACT** (out[0]=-50, out[65535]=50). No bugs: EXACT on the first attempt (the `selp` operand-order lesson from rounds 39-40 applied correctly).
+- Added `src/floor_f64.rs`: floor of a f64 array. Algorithm: `t = cvt.rni.u32.f64(x)` (round-to-nearest); `u = cvt.rn.f64.u32(t)` (back to f64, exact since t <= 65535); `p = (u > x)`; `out = u + (p ? -1 : 0)`. `-1.0` via `sub.f64(0, 1)`; `1.0` via `cvt.rn.f64.u32(r=1)`. Input `((i*37+11)%256) + 0.75` (fraction 0.75 -> rni rounds up, u=x+0.25>x, p=true, floor=u-1=integer below). Bit-exact vs CPU floor. Result **EXACT** (out[0]=11, out[65535]=230). No bugs: EXACT on the first attempt.
+- Suite: 91 programs, ALL TESTS PASS. shellcheck clean. README updated (91 programs). COMPLETE-DOSSIER.md regenerated (595,834 bytes, 121 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
