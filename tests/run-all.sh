@@ -34,6 +34,8 @@ expect edge       "ALL EXACT: YES"
 expect sum_squares "Sum of squares: 93822844764160 expected 93822844764160 OK"
 expect bandwidth  "Copy verified: YES"
 expect scan       "Scan check: EXACT"
+expect histogram  "Histogram check: EXACT"
+expect conv1d     "Conv check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

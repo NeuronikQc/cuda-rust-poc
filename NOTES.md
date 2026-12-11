@@ -57,6 +57,25 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - shellcheck clean; README updated (17 programs); COMPLETE-DOSSIER.md
   regenerated (98 KB, self-contained).
 
+## Round 4: histogram + 1D convolution (2026-12-11)
+
+- Two new validation programs, 19 total:
+  - `histogram`: 65536 values (0..255) counted into 256 bins via
+    `atom.global.add.u32` (validated instruction, same form as
+    reduction.rs). **EXACT** (total 65536, bin-by-bin vs CPU reference).
+  - `conv1d`: 1D 5-tap convolution (filter [1,2,3,2,1]) over 65536
+    integer-valued floats. Boundary threads (i < 2 or i >= n-2) guarded
+    with `setp` + `@%p bra` (validated form from edge.rs) and store 0.
+    `mul.f32` + `add.f32` in a fixed order; all values are small integers
+    so the result is bit-exact vs a CPU reference. **EXACT**.
+- One host-side type bug found and fixed (slice indexed by u32 in the
+  CPU reference of histogram.rs).
+- Test suite: `tests/run-all.sh` extended with histogram + conv1d
+  expectations; full run = ALL TESTS PASS (19 programs, exit 0,
+  20 OK checks).
+- shellcheck clean; README updated (19 programs); COMPLETE-DOSSIER.md
+  regenerated (110 KB, self-contained).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
