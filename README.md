@@ -50,6 +50,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/transpose_f64.rs`](src/transpose_f64.rs) | 256×256 f64 matrix transpose in global memory (no shared memory: register-offset shared rejected 218) | **EXACT** |
 | [`src/scan_f64.rs`](src/scan_f64.rs) | Single-block f64 prefix sum over 1024 elements (per-thread O(n) loop, no shfl; exact integer < 2⁵³) | **EXACT** |
 | [`src/conv1d_f64.rs`](src/conv1d_f64.rs) | 1D convolution stencil [1,2,3] of a 4096-element signal in f64 (`add.f64`, edge clamp; no f64 immediates — rejected 218) | **EXACT** |
+| [`src/poly_f64.rs`](src/poly_f64.rs) | Polynomial evaluation `P(x)=c2·x²+c1·x+c0` in f64 (`ld.param.f64` + `mul.f64`/`add.f64`, integer coefficients → exact) | **EXACT** |
+| [`src/strided_2d_copy.rs`](src/strided_2d_copy.rs) | Copy a 128×64 logical matrix with row stride 80 into contiguous output (`div.u32`/`mul.lo.u32`, integer → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -107,7 +109,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 39 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 41 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

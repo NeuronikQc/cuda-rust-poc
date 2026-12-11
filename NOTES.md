@@ -189,6 +189,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - A first draft of softmax_f64 was started but abandoned: the ex2.approx.f32 path requires f32->f64 conversion (cvt.rn.f64.f32), which the driver rejects (218); replaced by conv1d_f64 which stays in f64 from integer inputs.
 - Suite: 39 programs, ALL TESTS PASS. shellcheck clean. README updated (39 programs). COMPLETE-DOSSIER.md regenerated (238,586 bytes, 69 sections).
 
+### Round 15 (2026-12-11): poly_f64 + strided_2d_copy
+
+- Added `src/poly_f64.rs`: evaluate P(x) = c2*x^2 + c1*x + c0 for 1024 integer x values (0..63) with integer coefficients c0=1, c1=2, c2=3 in double precision. The coefficients are passed as `.f64` kernel parameters (`ld.param.f64`, validated). Integer values -> exact (max P(63) = 3*63^2 + 2*63 + 1 = 12097 < 2^53). Result **EXACT** (out[0]=1, out[1023]=12034).
+- Added `src/strided_2d_copy.rs`: copy a 128x64 logical integer matrix stored with row stride 80 (padding 16) into a contiguous 128x64 output: `out[i] = in[(i/cols)*stride + (i%cols)]`. Integer values -> exact vs a CPU reference. Result **EXACT** (out[0]=11, out[8191]=150).
+- Both programs were written using ONLY validated PTX instructions (ld.param.f64, mul.f64, add.f64, ld/st.global.f64, div.u32, mul.lo.u32), so they compiled and ran EXACT on the first attempt with no debug cycles.
+- Suite: 41 programs, ALL TESTS PASS. shellcheck clean. README updated (41 programs). COMPLETE-DOSSIER.md regenerated (250,417 bytes, 71 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
