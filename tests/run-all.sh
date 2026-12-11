@@ -29,6 +29,8 @@ expect bench      "Exact result: YES"
 expect saxpy      "Exact result: YES"
 expect reduction  "Sum: 2147450880 expected 2147450880 OK"
 expect matmul     "Exact result: YES"
+expect transpose  "Exact result: YES"
+expect edge       "ALL EXACT: YES"
 expect bandwidth  "Copy verified: YES"
 
 # Diagnostic programs (documented GB10 behavior):

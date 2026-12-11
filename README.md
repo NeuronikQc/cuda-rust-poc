@@ -23,6 +23,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/saxpy.rs`](src/saxpy.rs) | SAXPY `y = a*x + y` on 1M floats, `fma.rn.f32`, CPU reference | **YES** exact |
 | [`src/reduction.rs`](src/reduction.rs) | Integer reduction via `atom.global.add.u32`, sum 0..65535 | **OK** exact |
 | [`src/matmul.rs`](src/matmul.rs) | Naive matrix multiply C = A*B (256×256), `fma.rn.f32` loop, CPU triple-loop reference | **YES** exact (bit-for-bit) |
+| [`src/transpose.rs`](src/transpose.rs) | Matrix transpose 1024×1024, `shr`/`and` index decomposition, CPU reference | **YES** exact |
+| [`src/edge.rs`](src/edge.rs) | Bounds-checked `vadd` (`setp.ge` + `@%p1 bra` guard), N=1000 and N=65537, guard region untouched | **YES** exact + guard |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -47,6 +49,10 @@ the binary and JIT-compiled by the driver on first launch.
 Every program was recompiled and re-executed on the reference machine; the full
 output is in [`results/verification-2026-12-11.txt`](results/verification-2026-12-11.txt).
 Run `tests/run-all.sh` to reproduce.
+
+The French-language build output of 2026-12-11 is archived in
+[`results/archive-verification-2026-12-11-french-build.txt`](results/archive-verification-2026-12-11-french-build.txt)
+(historical record, kept verbatim).
 
 ## CI
 
@@ -76,7 +82,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 12 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 14 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
