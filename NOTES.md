@@ -138,6 +138,14 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Suite: 26 OK checks, ALL TESTS PASS (3 consecutive green runs + final capture).
 - shellcheck clean. README updated (25 programs). COMPLETE-DOSSIER.md regenerated (152,949 bytes, 55 sections).
 
+### Round 8 (2026-12-11): hist2d + prefix_f32, f32 instruction validation
+
+- Validated the f32 instruction set by per-instruction module load (cuModuleLoadData must return 0): `mov.f32` (imm + reg), `add.f32`, `sub.f32`, `mul.f32`, `max.f32`, `min.f32`, `fma.rn.f32`, `cvt.rn.f32.u32`, `ld.param.f32`, `ld.global.f32`, `st.global.f32`, `setp.lt.f32`, `selp.f32`, `atom.global.add.f32` all load (result 0). `st.param.f32` is REJECTED (218) — kernel parameters are read-only on the device side (expected).
+- Added `src/hist2d.rs`: 2D joint histogram of two 256x256 images into a 16x16=256-bin grid via `atom.global.add.u32`. Result **EXACT** (sum=65536). Note: `cuMemsetD8` returns 201 on GB10 (documented limit), so the histogram is zeroed host-side.
+- Added `src/prefix_f32.rs`: two-level floating-point prefix sum over 4096 values (`shfl.sync.b32.up` + `add.f32`, warp totals in global memory). All partial sums are integers < 2^24 so f32 addition is exact and order-independent. Result **EXACT** (out[4095]=8386560=4095*4096/2).
+- Two bugs caught during development: (1) the intra-warp scan initially read the shuffled value AFTER overwriting the accumulator (double-count); fixed by reading `%b2` before updating `%b1`. (2) the host-side expected formula used `i*(i-1)/2` (exclusive) instead of `i*(i+1)/2` (inclusive); fixed.
+- Suite: 28 OK checks, ALL TESTS PASS. shellcheck clean. README updated (27 programs). COMPLETE-DOSSIER.md regenerated (167,042 bytes, 57 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

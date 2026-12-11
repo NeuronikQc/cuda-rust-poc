@@ -50,6 +50,8 @@ expect bitonic     "Bitonic check: EXACT"
 expect topk        "Topk check: EXACT"
 expect conv2d      "Conv2d check: EXACT"
 expect gemv        "Gemv check: EXACT"
+expect hist2d      "Hist2d check: EXACT"
+expect prefix_f32  "Prefix_f32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
