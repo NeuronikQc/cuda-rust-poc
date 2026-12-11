@@ -82,6 +82,8 @@ expect transpose_f64_padded "Transpose_f64_padded check: EXACT"
 expect reduce_f64_minmax "Reduce_f64_minmax check: EXACT"
 expect gather_f64    "Gather_f64 check: EXACT"
 expect dot_f64_big   "Dot_f64_big check: EXACT"
+expect saxpy_f64     "Saxpy_f64 check: EXACT"
+expect prefix_f64_bar "Prefix_f64_bar check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

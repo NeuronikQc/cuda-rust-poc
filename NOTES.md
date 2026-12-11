@@ -245,6 +245,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/dot_f64_big.rs`: dot product of two 65536-element integer signals in double precision. Accumulator zeroed with `cvt.rn.f64.u32` from an explicitly zeroed register; `mul.f64` + `add.f64` per element; `atom.global.add.f64` into a single accumulator. Sum <= 65536*15*15 = 14,745,600 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (gpu=4161536, ref=4161536). No bugs: EXACT on the first attempt.
 - Suite: 57 programs, ALL TESTS PASS. shellcheck clean. README updated (57 programs). COMPLETE-DOSSIER.md regenerated (377,540 bytes, 87 sections).
 
+### Round 25 (2026-12-11): saxpy_f64 + prefix_f64_bar
+
+- Added `src/saxpy_f64.rs`: SAXPY `y = a*x + y` for 65536 f64 elements. The scalar `a` is passed as a `.f64` kernel parameter via `ld.param.f64` (f64 immediates are rejected, 218). `mul.f64` + `add.f64` per element. Integer values -> exact, bit-exact vs a u64 CPU reference. Result **EXACT** (out[0]=40, out[65535]=900). No bugs: EXACT on the first attempt.
+- Added `src/prefix_f64_bar.rs`: inclusive prefix sum of 4096 f64 elements in a single block of 1024 threads, each thread handling 4 contiguous elements. Three buffers: totals (preserved thread totals), bufA/bufB (Hillis-Steele ping-pong scan). Phase 1: local inclusive prefix of 4 elements into out[] + thread total into totals[tid]. Phase 2: copy totals to bufA, Hillis-Steele scan (10 steps, d=1..512) with `bar.sync` between phases; result lands in bufA. Phase 3: base = bufA[tid] - totals[tid] (exclusive prefix); out[tid*4+j] += base. Max prefix = 4096*255 = 1,044,480 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (out[0]=11, out[4095]=522240). No bugs: EXACT on the first attempt (design was reworked once before coding to avoid a flawed exclusive-prefix phase).
+- Suite: 59 programs, ALL TESTS PASS. shellcheck clean. README updated (59 programs). COMPLETE-DOSSIER.md regenerated (397,691 bytes, 89 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

@@ -1,5 +1,5 @@
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T20:40:14Z
+Date: 2026-12-11T20:46:58Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -588,6 +588,47 @@ warning: 1 warning emitted
 
 rustc -O src/poly_f64.rs -> bin/poly_f64
 rustc -O src/prefix_f32.rs -> bin/prefix_f32
+rustc -O src/prefix_f64_bar.rs -> bin/prefix_f64_bar
+warning: variable `hbufA` should have a snake case name
+  --> src/prefix_f64_bar.rs:46:17
+   |
+46 |         let mut hbufA: *mut c_void = ptr::null_mut();
+   |                 ^^^^^ help: convert the identifier to snake case: `hbuf_a`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: variable `hbufB` should have a snake case name
+  --> src/prefix_f64_bar.rs:47:17
+   |
+47 |         let mut hbufB: *mut c_void = ptr::null_mut();
+   |                 ^^^^^ help: convert the identifier to snake case: `hbuf_b`
+
+warning: variable `bufA` should have a snake case name
+  --> src/prefix_f64_bar.rs:52:13
+   |
+52 |         let bufA = std::slice::from_raw_parts_mut(hbufA as *mut f64, nthreads as usize);
+   |             ^^^^ help: convert the identifier to snake case: `buf_a`
+
+warning: variable `bufB` should have a snake case name
+  --> src/prefix_f64_bar.rs:53:13
+   |
+53 |         let bufB = std::slice::from_raw_parts_mut(hbufB as *mut f64, nthreads as usize);
+   |             ^^^^ help: convert the identifier to snake case: `buf_b`
+
+warning: variable `pbufA` should have a snake case name
+  --> src/prefix_f64_bar.rs:62:17
+   |
+62 |         let mut pbufA: *mut c_void = hbufA;
+   |                 ^^^^^ help: convert the identifier to snake case: `pbuf_a`
+
+warning: variable `pbufB` should have a snake case name
+  --> src/prefix_f64_bar.rs:63:17
+   |
+63 |         let mut pbufB: *mut c_void = hbufB;
+   |                 ^^^^^ help: convert the identifier to snake case: `pbuf_b`
+
+warning: 6 warnings emitted
+
 rustc -O src/prefix_f64_multiblock.rs -> bin/prefix_f64_multiblock
 rustc -O src/reduce2level_f64.rs -> bin/reduce2level_f64
 rustc -O src/reduce2level.rs -> bin/reduce2level
@@ -614,6 +655,7 @@ warning: 2 warnings emitted
 
 rustc -O src/reduce_f64.rs -> bin/reduce_f64
 rustc -O src/reduction.rs -> bin/reduction
+rustc -O src/saxpy_f64.rs -> bin/saxpy_f64
 rustc -O src/saxpy.rs -> bin/saxpy
 rustc -O src/scan_f64_hillis.rs -> bin/scan_f64_hillis
 warning: variable `hbufA` should have a snake case name
@@ -689,7 +731,7 @@ rustc -O src/transpose_f64.rs -> bin/transpose_f64
 rustc -O src/transpose.rs -> bin/transpose
 rustc -O src/verify.rs -> bin/verify
 rustc -O src/zerocopy.rs -> bin/zerocopy
-OK: 58 binaries in bin/
+OK: 60 binaries in bin/
 --- managed (exit 0, attempt 1) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
@@ -699,16 +741,16 @@ sample c[17]=51 c[100]=300
 OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
 --- verify (exit 0, attempt 1) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 0.089 ms
+JIT time: 0.101 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=0.033 ms/launch
+Steady: launch=0 sync=0 time=0.037 ms/launch
 OK: 'Exact result: YES' found in verify
 --- bench (exit 0, attempt 1) ---
-JIT first launch: 1.380 ms
-Steady-state (10 launches): 0.038 ms/launch
+JIT first launch: 1.303 ms
+Steady-state (10 launches): 0.101 ms/launch
 Exact result: YES
-Effective throughput: 335100.3 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 123996.2 GB/s (traffic 12.58 MB/launch)
 OK: 'Exact result: YES' found in bench
 --- saxpy (exit 0, attempt 1) ---
 AllocManaged a: 0
@@ -754,9 +796,9 @@ Sum of squares: 93822844764160 expected 93822844764160 OK
 OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
 --- bandwidth (exit 0, attempt 1) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 0.948 ms
-Steady-state (5 launches): 1.277 ms/launch
-Effective bandwidth: 97.9 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 0.946 ms
+Steady-state (5 launches): 1.046 ms/launch
+Effective bandwidth: 119.5 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 OK: 'Copy verified: YES' found in bandwidth
 --- scan (exit 0, attempt 1) ---
@@ -1045,22 +1087,36 @@ cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Dot_f64_big check: EXACT (gpu=4161536 ref=4161536)
 OK: 'Dot_f64_big check: EXACT' found in dot_f64_big
+--- saxpy_f64 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Saxpy_f64 check: EXACT (out[0]=40 out[65535]=900)
+OK: 'Saxpy_f64 check: EXACT' found in saxpy_f64
+--- prefix_f64_bar (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0 0 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Prefix_f64_bar check: EXACT (out[0]=11 out[4095]=522240)
+OK: 'Prefix_f64_bar check: EXACT' found in prefix_f64_bar
 --- softmax (exit 0, attempt 1) ---
 launch exp: 0
 sync exp: 0
 launch div: 0
 sync div: 0
-Softmax check: OK (max relative error 1.38e-6, tolerance 1e-4)
+Softmax check: OK (max relative error 1.81e-6, tolerance 1e-4)
 OK: 'Softmax check: OK' found in softmax
 --- diag (exit 0, attempt 1) ---
-cuDevicePrimaryCtxRetain: 0 ctx=0xc898a171e400
+cuDevicePrimaryCtxRetain: 0 ctx=0xc69abf380400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xc898a171e400
+cuCtxGetCurrent: 0 cur=0xc69abf380400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 OK: 'cuInit: 0' found in diag
 --- memtest (exit 0, attempt 1) ---
-cuMemAllocManaged: 0 p=0xe0ccc0000000
+cuMemAllocManaged: 0 p=0xff6ca0000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000
