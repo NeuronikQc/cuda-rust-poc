@@ -96,6 +96,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/transpose_u32.rs`](src/transpose_u32.rs) | Transpose a 256×256 u32 matrix `out[c·n+r]=in[r·n+c]` (one output element/thread via `div.u32`/`mul.lo.u32`/`sub.u32`, permutation → exact) | **EXACT** |
 | [`src/convert_f64_f32.rs`](src/convert_f64_f32.rs) | Convert a f64 array to f32 via `cvt.rn.f32.f64` (note: `cvt.rn.f64.f32` is REJECTED, but `cvt.rn.f32.f64` works; input multiples of 0.125 exactly representable → bit-exact) | **EXACT** |
 | [`src/round_f64_u32.rs`](src/round_f64_u32.rs) | Round a f64 array to u32 via `cvt.rni.u32.f64` (input fraction 0.25, never a tie → rounds down, matching Rust `.round()`, bit-exact) | **EXACT** |
+| [`src/sign_f64.rs`](src/sign_f64.rs) | Sign of a f64 array via `setp.lt.f64`+`setp.gt.f64`+`selp.f64` (`1.0` via `cvt.rn.f64.u32`, `−1.0` via `sub.f64`; `selp` returns first operand when p true → integer-valued → exact) | **EXACT** |
+| [`src/max3_f64.rs`](src/max3_f64.rs) | Max of three f64 arrays via nested `setp.lt.f64`+`selp.f64` (`max(a,b)` then `max(t1,c)`; `selp` returns first operand when p true → integer-valued → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -153,7 +155,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 85 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 87 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

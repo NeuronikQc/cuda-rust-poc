@@ -110,6 +110,8 @@ expect abs_f64           "Abs_f64 check: EXACT"
 expect transpose_u32     "Transpose_u32 check: EXACT"
 expect convert_f64_f32   "Convert_f64_f32 check: EXACT"
 expect round_f64_u32     "Round_f64_u32 check: EXACT"
+expect sign_f64          "Sign_f64 check: EXACT"
+expect max3_f64          "Max3_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

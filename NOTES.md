@@ -331,6 +331,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/round_f64_u32.rs`: round a f64 array to u32 via `cvt.rni.u32.f64` (validated). Input `((i*37+11)%256) + 0.25` (fractional part 0.25, never a tie -> rni rounds down, matching Rust `.round()`). Bit-exact vs CPU `.round()`. Result **EXACT** (out[0]=11, out[65535]=230). No bugs: EXACT on the first attempt.
 - Suite: 85 programs, ALL TESTS PASS. shellcheck clean. README updated (85 programs). COMPLETE-DOSSIER.md regenerated (561,612 bytes, 115 sections).
 
+### Round 39 (2026-12-11): sign_f64 + max3_f64
+
+- Added `src/sign_f64.rs`: sign of a f64 array via `setp.lt.f64` + `setp.gt.f64` + `selp.f64`. `1.0` via `cvt.rn.f64.u32`; `-1.0` via `sub.f64(0, 1)`. **BUG caught + fixed**: `selp.type d, a, b, p` returns **a when p true**, **b when p false** (opposite of the initially-assumed order) — first draft had operands swapped (`got 1 expected -1`). Fixed by swapping operands. Result **EXACT** (out[0]=-1, out[65535]=1).
+- Added `src/max3_f64.rs`: max of three f64 arrays via nested `setp.lt.f64` + `selp.f64` (`max(a,b)` then `max(t1,c)`). **Same `selp` operand-order bug** — fixed identically. Result **EXACT** (out[0]=-117, out[65535]=102).
+- **New lesson**: `selp.type d, a, b, p` = p ? a : b (first operand when predicate true). Always verify operand order against the PTX ISA, not memory.
+- Suite: 87 programs, ALL TESTS PASS. shellcheck clean. README updated (87 programs). COMPLETE-DOSSIER.md regenerated (573,428 bytes, 117 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
