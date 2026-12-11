@@ -56,7 +56,7 @@ Exécuter `tests/run-all.sh` pour reproduire.
 4. **Bande passante mesurée 166 GB/s < spécification 273 GB/s** : limite hardware de la
    mémoire unifiée GB10, mesurée de façon reproductible, pas un défaut du chemin Rust.
 5. Le `demo` s'arrête sur l'assert de `cuMemFree` (limite 2) ; `managed`, `verify` et
-   `bench` sont les(Programmes de validation sans cet assert.
+   `bench` sont les programmes de validation sans cet assert.
 
 ## Construction
 
