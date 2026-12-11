@@ -62,6 +62,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/scan_f64_hillis.rs`](src/scan_f64_hillis.rs) | Inclusive f64 prefix sum of 1024 elements via Hillis-Steele (10 steps, `bar.sync`, ping-pong buffers, exact < 2⁵³) | **EXACT** |
 | [`src/hist_f64.rs`](src/hist_f64.rs) | 1D histogram of 65536 elements into 256 f64 bins (`atom.global.add.f64`, exact integer counts) | **EXACT** |
 | [`src/topk_f64.rs`](src/topk_f64.rs) | Top-K=16 selection from 4096 distinct f64 values (count-greater + compact kernels, `setp.lt.f64`, exact) | **EXACT** |
+| [`src/reduce2level_f64.rs`](src/reduce2level_f64.rs) | Two-level f64 reduction: 65536 elements → 256 partial sums via `atom.global.add.f64`, host sums partials (exact < 2⁵³) | **EXACT** |
+| [`src/bitonic_f64_512.rs`](src/bitonic_f64_512.rs) | Bitonic sort of 512 f64 elements (dynamic k/j loop, `setp.lt.f64`+`selp.f64`, `bar.sync`, exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -119,7 +121,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 51 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 53 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

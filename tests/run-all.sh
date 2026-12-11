@@ -76,6 +76,8 @@ expect matmul_f64_128 "Matmul_f64_128 check: EXACT"
 expect scan_f64_hillis "Scan_f64_hillis check: EXACT"
 expect hist_f64      "Hist_f64 check: EXACT"
 expect topk_f64      "Topk_f64 check: EXACT"
+expect reduce2level_f64 "Reduce2level_f64 check: EXACT"
+expect bitonic_f64_512 "Bitonic_f64_512 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
