@@ -90,6 +90,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/matmul_u32.rs`](src/matmul_u32.rs) | Integer matrix multiply C=A·B, 128×128 u32 (max sum 8,323,200 < 2³², no overflow; `mul.lo.u32`/`add.u32`, bit-exact) | **EXACT** |
 | [`src/binary_search_u32.rs`](src/binary_search_u32.rs) | Binary search in a sorted distinct u32 array (arr[i]=i·2, queries always present; `setp`/`bra`/`div.u32`, bit-exact vs CPU) | **EXACT** |
 | [`src/conv2d_f32.rs`](src/conv2d_f32.rs) | f32 port of the u32 `conv2d`: 5-point cross `5·center−up−down−left−right` on a 256×256 f32 image (integer-valued → exact; `mul/sub.f32`, `@p mov`) | **EXACT** |
+| [`src/monte_carlo_pi.rs`](src/monte_carlo_pi.rs) | Estimate π by counting unit-circle points (xorshift32-generated f32 points; **predicated** `@%p2 atom.global.add.u32`; π≈3.14441) | **EXACT** |
+| [`src/hist_u64.rs`](src/hist_u64.rs) | Histogram of 65536 u64 values bucketed by low 8 bits (`ld.global.u32` low-half + `and.b32` + `atom.global.add.u32`, bit-exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -147,7 +149,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 79 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 81 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

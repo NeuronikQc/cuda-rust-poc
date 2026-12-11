@@ -104,6 +104,8 @@ expect xorshift32       "Xorshift32 check: EXACT"
 expect matmul_u32       "Matmul_u32 check: EXACT"
 expect binary_search_u32 "Binary_search_u32 check: EXACT"
 expect conv2d_f32        "Conv2d_f32 check: EXACT"
+expect monte_carlo_pi    "Monte_carlo_pi check: EXACT"
+expect hist_u64          "Hist_u64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

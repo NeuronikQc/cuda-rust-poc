@@ -313,6 +313,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/conv2d_f32.rs`: f32 port of the existing u32 `conv2d`. 256x256 f32 image, values (i*37+11)%256 as f32 (integer-valued). 5-point cross: out = 5*center - up - down - left - right (clamped borders). Integer result (max 1275, min -1020) -> exact in f32. `mul.f32`/`add/sub.f32`, `@p mov`, `ld/st.global.f32` (all validated); `mov.f32` immediate `0f40A00000` = 5.0. Result **EXACT** (out[0]=-26, out[65535]=267). No bugs: EXACT on the first attempt.
 - Suite: 79 programs, ALL TESTS PASS. shellcheck clean. README updated (79 programs). COMPLETE-DOSSIER.md regenerated (528,354 bytes, 109 sections).
 
+### Round 36 (2026-12-11): monte_carlo_pi + hist_u64
+
+- Added `src/monte_carlo_pi.rs`: estimate pi by counting points inside a unit circle. CPU generates N=65536 points via xorshift32 (f32 in [0,1)); GPU counts inside (x*x+y*y<1) via a PREDICATED `@%p2 atom.global.add.u32` (count max 65536, fits u32). pi_est = 4*count/N. Result **EXACT** (cpu_count=51518, gpu_count=51518, pi_est=3.14441). One bug caught: the first draft used an inverted branch (`@%p2 bra NOT_INSIDE` skipped the increment for INSIDE points -> counted OUTSIDE points, gpu_count=14018 vs cpu_count=51518). Fixed by predicating the atom directly on the inside condition (`@%p2 atom.global.add.u32`).
+- Added `src/hist_u64.rs`: histogram of 65536 u64 values bucketed by their low 8 bits. Input = `(i*2654435761+12345)` as u64 (full range). GPU loads the low 32 bits of each u64 element (`ld.global.u32` from the 8-byte element address), computes `bin = low32 & 255` (`and.b32` immediate, validated), increments bins[bin] via `atom.global.add.u32` (256 u32 counters, counts max 65536, fits u32). Bit-exact vs a CPU reference. Result **EXACT** (total_gpu=65536, total_ref=65536). No bugs: EXACT on the first attempt.
+- Suite: 81 programs, ALL TESTS PASS. shellcheck clean. README updated (81 programs). COMPLETE-DOSSIER.md regenerated (540,026 bytes, 111 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
