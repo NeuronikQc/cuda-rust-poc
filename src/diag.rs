@@ -1,4 +1,4 @@
-// Diagnostic contexte CUDA sur GB10.
+// CUDA context diagnostic on GB10.
 use std::ffi::{c_int, c_uint, c_void};
 use std::ptr;
 type CUresult = c_int;

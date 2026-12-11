@@ -1,3 +1,5 @@
+// Zero-copy attempt: cuMemHostAlloc host pointers passed directly to the kernel.
+// Documented GB10 outcome: cuLaunchKernel succeeds but cuCtxSynchronize returns 700.
 use std::ffi::{c_char, c_int, c_uint, c_void, CString};
 use std::ptr;
 type CUresult = c_int;
@@ -45,7 +47,7 @@ fn main() {
         println!("cuLaunchKernel: {}", cuLaunchKernel(f, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params.as_mut_ptr(), ptr::null_mut()));
         println!("cuCtxSynchronize: {}", cuCtxSynchronize());
         let ok = (0..ni).all(|i| (c[i] - (a[i] + b[i])).abs() < 1e-3);
-        println!("RESULTAT: c=a+b sur {} floats : {}", ni, if ok { "OUI" } else { "NON" });
-        println!("echantillon c[17]={} c[100]={}", c[17], c[100]);
+        println!("RESULT: c=a+b over {} floats: {}", ni, if ok { "YES" } else { "NO" });
+        println!("sample c[17]={} c[100]={}", c[17], c[100]);
     }
 }

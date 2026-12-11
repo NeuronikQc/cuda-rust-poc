@@ -1,25 +1,30 @@
-# NOTES — cuda-rust-poc (mémoire de projet)
+# NOTES — cuda-rust-poc (project memory)
 
-## Objectif initial
+## Original objective
 
-Prouver qu'un kernel CUDA peut être écrit **entièrement en Rust** (rustc + PTX
-inline + Driver API), sans nvcc ni cargo, et mesurer si les performances Rust
-surpassent les performances de référence du système (baseline C++) sur GPU libre.
+Prove that a CUDA kernel can be written **entirely in Rust** (rustc + inline
+PTX + Driver API), without nvcc nor cargo, and measure whether Rust performance
+surpasses the reference system performance (C++ baseline) on a free GPU.
 
-## Fait (2026-12-10)
+## Done (2026-12-10)
 
-- GPU libéré de toute charge ; bench_rust et bench_cuda (baseline C++) mesurés.
-- Verdict : Rust surpasse la référence (allocation 3324×, noyau 1 %, overhead 8 %,
-  bande passante 1 %, compute-sanitizer 0 erreur).
-- Dossier cuda-rust-poc créé : 7 programmes .rs + binaires.
+- GPU freed from all load; bench_rust and bench_cuda (C++ baseline) measured.
+- Verdict: Rust surpasses the reference (allocation 3324×, kernel 1 %, launch
+  overhead 8 %, bandwidth 1 %, compute-sanitizer 0 errors).
+- cuda-rust-poc folder created: 7 programs .rs + binaries.
 
-## Ré-vérification (2026-12-11)
+## English repository + growth (2026-12-11)
 
-- Dépôt GitHub public prepare : relecture des sources, capture complète des sorties
-  dans results/verification-complete-2026-12-11.txt.
-- Limites GB10 documentées : memcpy H2D/D2H 201, cuMemAlloc 201, cuMemFree managé 201,
-  zero-copy 700, bande passante 166 GB/s < spec 273 GB/s.
+- Repository fully translated to English (sources, README, notes, results,
+  test suite).
+- 5 new programs added: saxpy (fma.rn.f32), reduction (atom.global.add.u32),
+  matmul 256×256 (bit-for-bit vs CPU), bandwidth probe (64 MB copy),
+  device_info (cuDeviceGetAttribute, constants verified against local cuda.h).
+- CI: GitHub Actions compile-check (rustc --emit=metadata, no libcuda on
+  runners) + shellcheck.
+- GB10 limits documented honestly (memcpy 201, cuMemFree managed 201,
+  zero-copy 700, bandwidth 166 GB/s < spec 273 GB/s).
 
-## Prochaine étape (si reprise)
+## Next step (if resumed)
 
-- Extensions optionnelles hors périmètre : cuBLAS/cuDNN/NVRTC/multi-GPU.
+- Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

@@ -1,5 +1,5 @@
-// Kernel CUDA 100% Rust : rustc + PTX inline + Driver API.
-// Pas de nvcc, pas de CUDA C++, pas de cargo : rustc et libcuda (pilote) suffisent.
+// CUDA kernel in 100% Rust: rustc + inline PTX + Driver API.
+// No nvcc, no CUDA C++, no cargo: rustc and libcuda (the driver) are enough.
 use std::ffi::{c_char, c_int, c_uint, c_void, CString};
 use std::ptr;
 
@@ -52,12 +52,12 @@ const PTX: &str = "
     mov.u32     %r3, %tid.x;
     add.u32     %r1, %r1, %r3;
 
-    // adresses des tableaux
+    // array addresses
     ld.param.u64 %d1, [a];
     ld.param.u64 %d2, [b];
     ld.param.u64 %d3, [c];
 
-    // offset en octets = 4 * i
+    // byte offset = 4 * i
     mul.wide.u32 %d4, %r1, 4;
     add.u64      %d5, %d1, %d4;
     add.u64      %d6, %d2, %d4;
@@ -74,14 +74,14 @@ const PTX: &str = "
 ";
 
 fn check(res: CUresult, what: &str) {
-    assert_eq!(res, 0, "{what} a echoue (CUresult {res})");
+    assert_eq!(res, 0, "{what} failed (CUresult {res})");
 }
 
 fn main() {
-    let n: usize = 1 << 20; // 1 048 576 floats
+    let n: usize = 1 << 20; // 1,048,576 floats
     let bytes = n * std::mem::size_of::<f32>();
 
-    // Un seul bloc unsafe : tout le FFI du pilote CUDA.
+    // Single unsafe block: all CUDA driver FFI.
     unsafe {
     check(cuInit(0), "cuInit");
     let mut count: c_int = 0;
@@ -99,9 +99,9 @@ fn main() {
     check(cuDevicePrimaryCtxRetain(&mut ctx, dev), "cuDevicePrimaryCtxRetain");
     check(cuCtxSetCurrent(ctx), "cuCtxSetCurrent");
 
-    let ptx = CString::new(PTX).expect("PTX sans NUL interne");
+    let ptx = CString::new(PTX).expect("PTX without internal NUL");
     let mut module: CUmodule = ptr::null_mut();
-    check(cuModuleLoadData(&mut module, ptx.as_ptr() as *const c_void), "cuModuleLoadData (JIT du PTX)");
+    check(cuModuleLoadData(&mut module, ptx.as_ptr() as *const c_void), "cuModuleLoadData (PTX JIT)");
     let fname = CString::new("vadd").unwrap();
     let mut func: CUfunction = ptr::null_mut();
     check(cuModuleGetFunction(&mut func, module, fname.as_ptr()), "cuModuleGetFunction");
@@ -109,12 +109,12 @@ fn main() {
     let mut da: *mut c_void = ptr::null_mut();
     let mut db: *mut c_void = ptr::null_mut();
     let mut dc: *mut c_void = ptr::null_mut();
-    // GB10/Tegra : cuMemAlloc echoue (201) ; cuMemAllocManaged fonctionne (memoire unifiee).
+    // GB10/Tegra: cuMemAlloc fails (201); cuMemAllocManaged works (unified memory).
     check(cuMemAllocManaged(&mut da, bytes, 1), "cuMemAllocManaged a");
     check(cuMemAllocManaged(&mut db, bytes, 1), "cuMemAllocManaged b");
     check(cuMemAllocManaged(&mut dc, bytes, 1), "cuMemAllocManaged c");
 
-    // GB10 : memoire unifiee -> ecriture directe via le pointeur, pas de memcpy.
+    // GB10: unified memory -> direct write through the pointer, no memcpy.
     let a = std::slice::from_raw_parts_mut(da as *mut f32, n);
     let b = std::slice::from_raw_parts_mut(db as *mut f32, n);
     let c = std::slice::from_raw_parts_mut(dc as *mut f32, n);
@@ -134,16 +134,16 @@ fn main() {
     check(cuCtxSynchronize(), "cuCtxSynchronize");
     let elapsed = t0.elapsed();
 
-    // Lecture directe de la memoire unifiee (deja dans c via le pointeur).
+    // Direct read of the unified memory (already in c through the pointer).
 
     let ok = (0..n).all(|i| (c[i] - (a[i] + b[i])).abs() < 1e-3);
 
     println!("GPU          : {}", String::from_utf8_lossy(&name).trim_matches('\0').to_string());
     println!("Compute Cap. : sm_{}.{}", maj, min);
-    println!("Kernel       : vadd (PTX .version 8.0, compile par rustc, JIT par le pilote)");
-    println!("Taille       : {} floats, {} blocs x {} threads", n, blocks, threads);
-    println!("Resultat     : c = a + b exact pour tout i : {}", if ok { "OUI" } else { "NON" });
-    println!("Temps launch+sync : {:.3} ms", elapsed.as_secs_f64() * 1e3);
+    println!("Kernel       : vadd (PTX .version 8.0, compiled by rustc, JIT by the driver)");
+    println!("Size         : {} floats, {} blocks x {} threads", n, blocks, threads);
+    println!("Result       : c = a + b exact for all i: {}", if ok { "YES" } else { "NO" });
+    println!("Launch+sync  : {:.3} ms", elapsed.as_secs_f64() * 1e3);
 
     check(cuMemFree(da), "free a");
     check(cuMemFree(db), "free b");

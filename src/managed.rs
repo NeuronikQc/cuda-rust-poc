@@ -1,3 +1,4 @@
+// Managed memory (cuMemAllocManaged) + vadd kernel, direct CPU read.
 use std::ffi::{c_char, c_int, c_uint, c_void, CString};
 use std::ptr;
 type CUresult = c_int;
@@ -11,7 +12,6 @@ extern "C" {
     fn cuModuleLoadData(m: *mut CUmodule, img: *const c_void) -> CUresult;
     fn cuModuleGetFunction(f: *mut CUfunction, m: CUmodule, n: *const c_char) -> CUresult;
     fn cuMemAllocManaged(p: *mut *mut c_void, b: usize, f: c_uint) -> CUresult;
-    fn cuPointerSetAttribute(p: *mut c_void, attr: c_uint, val: *const c_void, sz: usize) -> CUresult;
     fn cuLaunchKernel(f: CUfunction, gx: c_uint, gy: c_uint, gz: c_uint, bx: c_uint, by: c_uint, bz: c_uint, sb: c_uint, s: *mut c_void, p: *mut *mut c_void, e: *mut *mut c_void) -> CUresult;
     fn cuCtxSynchronize() -> CUresult;
 }
@@ -50,7 +50,7 @@ fn main() {
         let s = cuCtxSynchronize();
         println!("cuCtxSynchronize: {}", s);
         let ok = (0..ni).all(|i| (c[i] - (a[i] + b[i])).abs() < 1e-3);
-        println!("RESULTAT: c=a+b sur {} floats : {}", ni, if ok { "OUI" } else { "NON" });
-        println!("echantillon c[17]={} c[100]={}", c[17], c[100]);
+        println!("RESULT: c=a+b over {} floats: {}", ni, if ok { "YES" } else { "NO" });
+        println!("sample c[17]={} c[100]={}", c[17], c[100]);
     }
 }

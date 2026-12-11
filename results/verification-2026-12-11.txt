@@ -1,0 +1,175 @@
+# Complete verification of the CUDA-Rust POC
+Date: 2026-12-11T17:05:30Z
+Host: Linux gx10-04c1 7.0.0-1027-nvidia aarch64 GNU/Linux
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+GPU: NVIDIA GB10
+
+Reproduce with: ./build.sh && ./tests/run-all.sh
+
+==============================================
+## Program: managed
+==============================================
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+AllocManaged A: 0
+AllocManaged B: 0
+AllocManaged C: 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+RESULT: c=a+b over 16384 floats: YES
+sample c[17]=51 c[100]=300
+[exit code: 0]
+
+==============================================
+## Program: verify
+==============================================
+cuInit: 0
+cuDevicePrimaryCtxRetain: 0
+cuCtxSetCurrent: 0
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+AllocManaged A: 0 p=0xed1a00000000
+AllocManaged B: 0 p=0xed1a00400000
+AllocManaged C: 0 p=0xed1a00800000
+cuLaunchKernel: 0
+cuCtxSynchronize: 0 (after JIT)
+JIT time: 2.810 ms
+c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
+Exact result: YES
+Steady: launch=0 sync=0 time=2.005 ms/launch
+[exit code: 0]
+
+==============================================
+## Program: bench
+==============================================
+JIT first launch: 3.906 ms
+Steady-state (10 launches): 0.455 ms/launch
+Exact result: YES
+Effective throughput: 27653.3 GB/s (traffic 12.58 MB/launch)
+[exit code: 0]
+
+==============================================
+## Program: saxpy
+==============================================
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+AllocManaged x: 0
+AllocManaged y: 0
+AllocManaged a: 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Exact result: YES
+sample y[0]=1 y[1]=3.5 y[1048575]=2621438.5
+[exit code: 0]
+
+==============================================
+## Program: reduction
+==============================================
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+AllocManaged in: 0
+AllocManaged sum: 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Sum: 2147450880 expected 2147450880 OK
+[exit code: 0]
+
+==============================================
+## Program: matmul
+==============================================
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+AllocManaged A: 0
+AllocManaged B: 0
+AllocManaged C: 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Exact result: YES
+sample C[0]=1537 C[65535]=1521
+[exit code: 0]
+
+==============================================
+## Program: bandwidth
+==============================================
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+AllocManaged src: 0
+AllocManaged dst: 0
+Buffer: 64 MB per buffer (src and dst)
+JIT first launch: 1.852 ms
+Steady-state (5 launches): 3.457 ms/launch
+Effective bandwidth: 36.2 GB/s (read+write traffic 128 MB/launch)
+Copy verified: YES
+[exit code: 0]
+
+==============================================
+## Program: device_info
+==============================================
+Device count: 1
+Device: NVIDIA GB10
+Compute capability: sm_12.1
+Multiprocessors: 48
+Max threads per block: 1024
+Core clock: 2418 MHz
+Memory clock: 8533 MHz
+Global memory bus width: 256 bits
+Integrated: 1
+Can map host memory: 1
+Concurrent kernels: 1
+Managed memory support: 1
+Total memory: 130593697792 bytes (121.62 GiB) [cuDeviceTotalMem_v2 -> 0]
+[exit code: 0]
+
+==============================================
+## Program: diag
+==============================================
+cuInit: 0
+cuDeviceGetCount: 0
+cuDeviceGet: 0 dev=0
+cuDevicePrimaryCtxRetain: 0 ctx=0xc299f31b9400
+cuCtxSetCurrent: 0
+cuCtxGetCurrent: 0 cur=0xc299f31b9400
+cuCtxGetDevice: 0 d=0
+cuMemAlloc(1KiB): 201 p=0x0
+[exit code: 0]
+
+==============================================
+## Program: memtest
+==============================================
+cuMemAllocManaged: 0 p=0xed7840000000
+cuMemcpyHtoD: 201
+cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
+cuMemHostAlloc: 0 h=0x32ee00000
+[exit code: 0]
+
+==============================================
+## Program: zerocopy
+==============================================
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+HostAlloc A: 0
+HostAlloc B: 0
+HostAlloc C: 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 700
+RESULT: c=a+b over 16384 floats: NO
+sample c[17]=-1 c[100]=-1
+[exit code: 0]
+
+==============================================
+## Program: demo
+==============================================
+GPU          : NVIDIA GB10
+Compute Cap. : sm_12.1
+Kernel       : vadd (PTX .version 8.0, compiled by rustc, JIT by the driver)
+Size         : 1048576 floats, 4096 blocks x 256 threads
+Result       : c = a + b exact for all i: YES
+Launch+sync  : 5.634 ms
+
+thread 'main' (1859349) panicked at src/demo.rs:77:5:
+assertion `left == right` failed: free a failed (CUresult 201)
+  left: 201
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit code: 101]
+

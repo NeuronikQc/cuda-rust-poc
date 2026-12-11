@@ -1,4 +1,4 @@
-// Verification avec codes d'erreur explicites.
+// Verification with explicit error codes.
 use std::ffi::{c_char, c_int, c_uint, c_void, CString};
 use std::ptr;
 type CUresult = c_int;
@@ -46,17 +46,17 @@ fn main() {
         let mut pa1: *mut c_void = hb;
         let mut pa2: *mut c_void = hc;
         let mut params: [*mut c_void; 3] = [&mut pa0 as *mut *mut c_void as *mut c_void, &mut pa1 as *mut *mut c_void as *mut c_void, &mut pa2 as *mut *mut c_void as *mut c_void];
-        // 1er launch (JIT) - verifie le code
+        // first launch (JIT) - verify the code
         let t0 = std::time::Instant::now();
         let rl = cuLaunchKernel(f, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params.as_mut_ptr(), ptr::null_mut());
         println!("cuLaunchKernel: {}", rl);
         let rs = cuCtxSynchronize();
-        println!("cuCtxSynchronize: {} (apres JIT)", rs);
+        println!("cuCtxSynchronize: {} (after JIT)", rs);
         println!("JIT time: {:.3} ms", t0.elapsed().as_secs_f64() * 1e3);
         println!("c[0]={} c[1]={} c[100]={} c[1048575]={}", c[0], c[1], c[100], c[1048575]);
         let ok = (0..ni).all(|i| (c[i] - (a[i] + b[i])).abs() < 1e-3);
-        println!("Resultat exact: {}", if ok { "OUI" } else { "NON" });
-        // steady-state avec verification
+        println!("Exact result: {}", if ok { "YES" } else { "NO" });
+        // steady-state with verification
         let t1 = std::time::Instant::now();
         let mut rl2 = 0;
         let mut rs2 = 0;
@@ -64,6 +64,6 @@ fn main() {
             rl2 = cuLaunchKernel(f, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params.as_mut_ptr(), ptr::null_mut());
             rs2 = cuCtxSynchronize();
         }
-        println!("Steady: launch={} sync={} temps={:.3} ms/launch", rl2, rs2, t1.elapsed().as_secs_f64() * 1e3 / 10.0);
+        println!("Steady: launch={} sync={} time={:.3} ms/launch", rl2, rs2, t1.elapsed().as_secs_f64() * 1e3 / 10.0);
     }
 }

@@ -1,4 +1,4 @@
-// Benchmark borne : 10 launches vadd (1M floats) sur GB10, memoire unifiee.
+// Bounded benchmark: 10 vadd launches (1M floats) on GB10, unified memory.
 use std::ffi::{c_char, c_int, c_uint, c_void, CString};
 use std::ptr;
 type CUresult = c_int;
@@ -46,12 +46,12 @@ fn main() {
         let mut pa1: *mut c_void = hb;
         let mut pa2: *mut c_void = hc;
         let mut params: [*mut c_void; 3] = [&mut pa0 as *mut *mut c_void as *mut c_void, &mut pa1 as *mut *mut c_void as *mut c_void, &mut pa2 as *mut *mut c_void as *mut c_void];
-        // 1er launch : JIT
+        // first launch: JIT
         let t_jit = std::time::Instant::now();
         cuLaunchKernel(f, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params.as_mut_ptr(), ptr::null_mut());
         cuCtxSynchronize();
         let jit_ms = t_jit.elapsed().as_secs_f64() * 1e3;
-        // 10 launches : steady-state
+        // 10 launches: steady-state
         let t0 = std::time::Instant::now();
         for _ in 0..10 {
             cuLaunchKernel(f, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params.as_mut_ptr(), ptr::null_mut());
@@ -59,9 +59,9 @@ fn main() {
         }
         let steady_ms = t0.elapsed().as_secs_f64() * 1e3 / 10.0;
         let ok = (0..ni).all(|i| (c[i] - (a[i] + b[i])).abs() < 1e-3);
-        println!("JIT 1er launch : {:.3} ms", jit_ms);
-        println!("Steady-state (10 launches) : {:.3} ms/launch", steady_ms);
-        println!("Resultat exact : {}", if ok { "OUI" } else { "NON" });
-        println!("Debit effectif : {:.1} GB/s (trafic 12.58 MB/launch)", 12.58 / (steady_ms / 1e3));
+        println!("JIT first launch: {:.3} ms", jit_ms);
+        println!("Steady-state (10 launches): {:.3} ms/launch", steady_ms);
+        println!("Exact result: {}", if ok { "YES" } else { "NO" });
+        println!("Effective throughput: {:.1} GB/s (traffic 12.58 MB/launch)", 12.58 / (steady_ms / 1e3));
     }
 }

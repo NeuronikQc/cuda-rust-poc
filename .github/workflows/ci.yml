@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compile-check:
+    # No GPU on GitHub-hosted runners: this job compile-checks every program
+    # with rustc --emit=metadata (no libcuda needed at link time) and lints
+    # the shell scripts with shellcheck. Runtime tests need a CUDA GPU and are
+    # run on the reference machine (see results/).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile-check all programs (metadata only)
+        run: |
+          set -euo pipefail
+          for f in src/*.rs; do
+            echo "checking $f"
+            rustc --emit=metadata "$f" -o "/tmp/$(basename "$f" .rs).rmeta"
+          done
+          echo "All programs compile-check OK"
+      - name: Shellcheck build and test scripts
+        run: shellcheck build.sh tests/run-all.sh
