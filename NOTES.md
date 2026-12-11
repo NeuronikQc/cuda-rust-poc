@@ -174,6 +174,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Both programs were written using ONLY instructions validated by the round-11 per-instruction module-load bisection, so they compiled and ran EXACT on the first attempt with no debug cycles.
 - Suite: 35 programs, ALL TESTS PASS. shellcheck clean. README updated (35 programs). COMPLETE-DOSSIER.md regenerated (216,734 bytes, 65 sections).
 
+### Round 13 (2026-12-11): reduce_f64 + transpose_f64
+
+- Added `src/reduce_f64.rs`: reduce 262144 integer values (0..255) to a single double-precision sum with `atom.global.add.f64`. The sum is an exact integer < 2^53 (max 66,846,720), so the f64 accumulation is exact and order-independent; bit-exact vs a u64 CPU reference. Result **EXACT** (gpu=33423360 ref=33423360). Accumulator zeroed host-side (cuMemsetD8 returns 201 on GB10).
+- Added `src/transpose_f64.rs`: transpose a 256x256 double-precision matrix in global memory (out[j*side+i] = in[i*side+j]). No shared memory is used because register-computed shared-memory offsets are rejected by this driver (218, documented). Values are integers 0..255 cast to f64 (exactly representable): bit-exact vs a CPU reference transpose. Result **EXACT** (out[0]=11, out[65535]=230).
+- One bug caught during development: the first draft of transpose_f64 used `%fd1` without declaring `.reg .f64 %fd<8>;` (cuModuleLoadData returned 218); caught by a PTX dump (python unicode_escape of the generated string) and fixed by adding the declaration. Lesson: always dump the generated PTX when a load fails unexpectedly.
+- Suite: 37 programs, ALL TESTS PASS. shellcheck clean. README updated (37 programs). COMPLETE-DOSSIER.md regenerated (227,190 bytes, 67 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

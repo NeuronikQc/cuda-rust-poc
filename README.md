@@ -46,6 +46,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/dot_f64.rs`](src/dot_f64.rs) | Sum of squares 0..4095 in f64 (`cvt.rn.f64.u32` + `mul.f64` + `atom.global.add.f64`, exact integer < 2⁵³) | **EXACT** |
 | [`src/matmul_f64.rs`](src/matmul_f64.rs) | 64×64×64 double-precision matrix multiply C=A·B (`mul.f64`+`add.f64` K loop, `cvt.rn.f64.u32` zero-init, small integers → bit-exact) | **EXACT** (bit-exact) |
 | [`src/bitonic_f64.rs`](src/bitonic_f64.rs) | Bitonic sort of 256 f64 values in one block (`setp.lt.f64`+`selp.f64`, `bar.sync` read/write phases) | **EXACT** |
+| [`src/reduce_f64.rs`](src/reduce_f64.rs) | Reduce 262 144 integers to one f64 sum (`atom.global.add.f64`, exact integer < 2⁵³) | **EXACT** |
+| [`src/transpose_f64.rs`](src/transpose_f64.rs) | 256×256 f64 matrix transpose in global memory (no shared memory: register-offset shared rejected 218) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -103,7 +105,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 35 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 37 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
