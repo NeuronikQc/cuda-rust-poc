@@ -1,5 +1,5 @@
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T17:12:11Z
+Date: 2026-12-11T17:18:57Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -28,24 +28,24 @@ cuDevicePrimaryCtxRetain: 0
 cuCtxSetCurrent: 0
 cuModuleLoadData: 0
 cuModuleGetFunction: 0
-AllocManaged A: 0 p=0xf8c1a0000000
-AllocManaged B: 0 p=0xf8c1a0400000
-AllocManaged C: 0 p=0xf8c1a0800000
+AllocManaged A: 0 p=0xf38600000000
+AllocManaged B: 0 p=0xf38600400000
+AllocManaged C: 0 p=0xf38600800000
 cuLaunchKernel: 0
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 0.125 ms
+JIT time: 2.511 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=0.029 ms/launch
+Steady: launch=0 sync=0 time=2.084 ms/launch
 [exit code: 0]
 
 ==============================================
 ## Program: bench
 ==============================================
-JIT first launch: 1.365 ms
-Steady-state (10 launches): 0.029 ms/launch
+JIT first launch: 10.466 ms
+Steady-state (10 launches): 0.127 ms/launch
 Exact result: YES
-Effective throughput: 440300.4 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 99117.2 GB/s (traffic 12.58 MB/launch)
 [exit code: 0]
 
 ==============================================
@@ -117,6 +117,18 @@ ALL EXACT: YES
 [exit code: 0]
 
 ==============================================
+## Program: sum_squares
+==============================================
+cuModuleLoadData: 0
+cuModuleGetFunction: 0
+AllocManaged in: 0
+AllocManaged sum: 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Sum of squares: 93822844764160 expected 93822844764160 OK
+[exit code: 0]
+
+==============================================
 ## Program: bandwidth
 ==============================================
 cuModuleLoadData: 0
@@ -124,9 +136,9 @@ cuModuleGetFunction: 0
 AllocManaged src: 0
 AllocManaged dst: 0
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 0.920 ms
-Steady-state (5 launches): 0.830 ms/launch
-Effective bandwidth: 150.5 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 3.407 ms
+Steady-state (5 launches): 3.067 ms/launch
+Effective bandwidth: 40.8 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 [exit code: 0]
 
@@ -154,9 +166,9 @@ Total memory: 130593697792 bytes (121.62 GiB) [cuDeviceTotalMem_v2 -> 0]
 cuInit: 0
 cuDeviceGetCount: 0
 cuDeviceGet: 0 dev=0
-cuDevicePrimaryCtxRetain: 0 ctx=0xb195b9878400
+cuDevicePrimaryCtxRetain: 0 ctx=0xc1fa3481c400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xb195b9878400
+cuCtxGetCurrent: 0 cur=0xc1fa3481c400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 [exit code: 0]
@@ -164,7 +176,7 @@ cuMemAlloc(1KiB): 201 p=0x0
 ==============================================
 ## Program: memtest
 ==============================================
-cuMemAllocManaged: 0 p=0xf56460000000
+cuMemAllocManaged: 0 p=0xf8d560000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000
@@ -192,9 +204,9 @@ Compute Cap. : sm_12.1
 Kernel       : vadd (PTX .version 8.0, compiled by rustc, JIT by the driver)
 Size         : 1048576 floats, 4096 blocks x 256 threads
 Result       : c = a + b exact for all i: YES
-Launch+sync  : 1.521 ms
+Launch+sync  : 4.191 ms
 
-thread 'main' (1883047) panicked at src/demo.rs:77:5:
+thread 'main' (1964770) panicked at src/demo.rs:77:5:
 assertion `left == right` failed: free a failed (CUresult 201)
   left: 201
  right: 0

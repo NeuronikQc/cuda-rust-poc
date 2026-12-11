@@ -31,6 +31,7 @@ expect reduction  "Sum: 2147450880 expected 2147450880 OK"
 expect matmul     "Exact result: YES"
 expect transpose  "Exact result: YES"
 expect edge       "ALL EXACT: YES"
+expect sum_squares "Sum of squares: 93822844764160 expected 93822844764160 OK"
 expect bandwidth  "Copy verified: YES"
 
 # Diagnostic programs (documented GB10 behavior):
