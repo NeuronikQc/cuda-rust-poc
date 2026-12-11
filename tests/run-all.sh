@@ -106,6 +106,8 @@ expect binary_search_u32 "Binary_search_u32 check: EXACT"
 expect conv2d_f32        "Conv2d_f32 check: EXACT"
 expect monte_carlo_pi    "Monte_carlo_pi check: EXACT"
 expect hist_u64          "Hist_u64 check: EXACT"
+expect abs_f64           "Abs_f64 check: EXACT"
+expect transpose_u32     "Transpose_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

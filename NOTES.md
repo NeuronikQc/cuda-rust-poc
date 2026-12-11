@@ -319,6 +319,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/hist_u64.rs`: histogram of 65536 u64 values bucketed by their low 8 bits. Input = `(i*2654435761+12345)` as u64 (full range). GPU loads the low 32 bits of each u64 element (`ld.global.u32` from the 8-byte element address), computes `bin = low32 & 255` (`and.b32` immediate, validated), increments bins[bin] via `atom.global.add.u32` (256 u32 counters, counts max 65536, fits u32). Bit-exact vs a CPU reference. Result **EXACT** (total_gpu=65536, total_ref=65536). No bugs: EXACT on the first attempt.
 - Suite: 81 programs, ALL TESTS PASS. shellcheck clean. README updated (81 programs). COMPLETE-DOSSIER.md regenerated (540,026 bytes, 111 sections).
 
+### Round 37 (2026-12-11): abs_f64 + transpose_u32
+
+- Added `src/abs_f64.rs`: absolute value of a f64 array via `selp.f64` + `sub.f64` + `setp.lt.f64`. `zero = x-x`; `negx = 0-x`; `p = (x<0)`; `abs = selp(negx, x, p)`. Input integer-valued (-128..127) -> exact. All instructions validated. Result **EXACT** (out[0]=117, out[65535]=102). No bugs: EXACT on the first attempt.
+- Added `src/transpose_u32.rs`: transpose a 256x256 u32 matrix. `out[c*n+r] = in[r*n+c]`. Each thread handles one OUTPUT element: `c = tid/n`, `r = tid%n`, `in_idx = r*n+c`. `ld/st.global.u32` + `div.u32`/`mul.lo.u32`/`sub.u32` (all validated). Integer values -> exact (a permutation). Result **EXACT** (out[0]=11, out[65535]=230). No bugs: EXACT on the first attempt.
+- Suite: 83 programs, ALL TESTS PASS. shellcheck clean. README updated (83 programs). COMPLETE-DOSSIER.md regenerated (551,400 bytes, 113 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
