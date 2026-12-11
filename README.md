@@ -60,6 +60,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/prefix_f64_multiblock.rs`](src/prefix_f64_multiblock.rs) | Multi-block f64 prefix sum (3 kernels: block sums, exclusive offsets, apply; N=8192, exact < 2⁵³) | **EXACT** |
 | [`src/matmul_f64_128.rs`](src/matmul_f64_128.rs) | GEMM C=A·B 128×128×128 f64 (one thread per output, `mul.f64`+`add.f64` K loop, exact < 2⁵³) | **EXACT** |
 | [`src/scan_f64_hillis.rs`](src/scan_f64_hillis.rs) | Inclusive f64 prefix sum of 1024 elements via Hillis-Steele (10 steps, `bar.sync`, ping-pong buffers, exact < 2⁵³) | **EXACT** |
+| [`src/hist_f64.rs`](src/hist_f64.rs) | 1D histogram of 65536 elements into 256 f64 bins (`atom.global.add.f64`, exact integer counts) | **EXACT** |
+| [`src/topk_f64.rs`](src/topk_f64.rs) | Top-K=16 selection from 4096 distinct f64 values (count-greater + compact kernels, `setp.lt.f64`, exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -117,7 +119,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 49 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 51 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
