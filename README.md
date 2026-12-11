@@ -40,6 +40,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/prefix_f32.rs`](src/prefix_f32.rs) | Two-level floating-point prefix sum over 4096 values (`shfl.sync` + `add.f32`, exact for integers < 2²⁴) | **EXACT** (bit-exact) |
 | [`src/matmul_f32.rs`](src/matmul_f32.rs) | 128×128×128 single-precision matrix multiply C=A·B (one thread per output, K loop, `fma.rn.f32`, small integers → bit-exact) | **EXACT** (bit-exact) |
 | [`src/gather.rs`](src/gather.rs) | Strided gather `out[i]=in[(i·7+13)%n]` over 65536 integers, gcd(7,65536)=1 → bijection proven by seen[] check | **EXACT** (bijection) |
+| [`src/dot_f32.rs`](src/dot_f32.rs) | Dot product of two 4096-element f32 vectors via `atom.global.add.f32` (small integers → order-independent, exact) | **EXACT** |
+| [`src/bitonic_f32.rs`](src/bitonic_f32.rs) | Bitonic sort of 1024 floats in one block (`min.f32`/`max.f32`/`selp.f32`, `bar.sync` read/write phases) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -97,7 +99,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 29 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 31 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

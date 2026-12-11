@@ -153,6 +153,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - One bug caught during development: operator precedence in the matmul input init (`% 16 as f32` bound to `16 as f32` instead of the whole expression); fixed with explicit parentheses.
 - Suite: 30 OK checks, ALL TESTS PASS. shellcheck clean. README updated (29 programs). COMPLETE-DOSSIER.md regenerated (181,070 bytes, 59 sections).
 
+### Round 10 (2026-12-11): dot_f32 + bitonic_f32
+
+- Added `src/dot_f32.rs`: dot product of two 4096-element f32 vectors accumulated with `atom.global.add.f32`. Values are small integers (0..15) so every product and the running sum are exact integers < 2^24: the f32 accumulation is order-independent and bit-exact vs an integer CPU reference. Result **EXACT** (gpu=260096 ref=260096). The accumulator is zeroed host-side (cuMemsetD8 returns 201 on GB10).
+- Added `src/bitonic_f32.rs`: bitonic sort of 1024 floats in a single block (1024 threads), mirroring the proven integer bitonic.rs structure (both threads of a compare-swap pair load the same pair; min.f32/max.f32 form the pair; selp.f32 orders it by sort direction ((i&k)==0 ascending); each thread stores both elements; bar.sync separates the read phase from the write phase of every step). Result **EXACT** (data[0]=0 data[1023]=1023).
+- First draft of bitonic_f32 used `sub.u32` on predicates (invalid PTX); replaced with the proven integer-bitonic pair structure before compiling.
+- Suite: 31 programs, ALL TESTS PASS. shellcheck clean. README updated (31 programs). COMPLETE-DOSSIER.md regenerated (192,306 bytes, 61 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

@@ -54,6 +54,8 @@ expect hist2d      "Hist2d check: EXACT"
 expect prefix_f32  "Prefix_f32 check: EXACT"
 expect matmul_f32  "Matmul_f32 check: EXACT"
 expect gather      "Gather check: EXACT"
+expect dot_f32     "Dot_f32 check: EXACT"
+expect bitonic_f32 "Bitonic_f32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
