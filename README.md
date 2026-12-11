@@ -32,6 +32,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/conv1d.rs`](src/conv1d.rs) | 1D 5-tap convolution `[1,2,3,2,1]` over 65536 floats, boundary guard (`setp`+`@%p bra`), bit-exact vs CPU | **EXACT** |
 | [`src/blur2d.rs`](src/blur2d.rs) | 3×3 box blur of a 256×256 integer image (edge clamp via `setp.eq.u32`+`@p mov`, integer `/9`), CPU reference | **EXACT** (bit-exact) |
 | [`src/reduce2level.rs`](src/reduce2level.rs) | Two-level reduction (two launches): per-block partials via `atom.global.add.u32`, then scalar sum, sum 0..65535 | **EXACT** (2147450880) |
+| [`src/bitonic.rs`](src/bitonic.rs) | Bitonic sort of 1024 integers in one block (`min.s32`/`max.s32`/`selp.b32`, `bar.sync` between read/write phases), CPU-sorted reference | **EXACT** |
+| [`src/topk.rs`](src/topk.rs) | Top-16 of 65536 integers via `atom.global.max.u32` (16 find+mask rounds), CPU reference | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -89,7 +91,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 21 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 23 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

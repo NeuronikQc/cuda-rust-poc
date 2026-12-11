@@ -38,6 +38,8 @@ expect histogram  "Histogram check: EXACT"
 expect conv1d     "Conv check: EXACT"
 expect blur2d     "Blur check: EXACT"
 expect reduce2level "Reduction2 check: EXACT"
+expect bitonic     "Bitonic check: EXACT"
+expect topk        "Topk check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

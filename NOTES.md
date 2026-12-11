@@ -95,6 +95,40 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - shellcheck clean; README updated (21 programs); COMPLETE-DOSSIER.md
   regenerated (124 KB, self-contained).
 
+## Round 6: bitonic sort + top-k (2026-12-11)
+
+- Two new validation programs, 23 total:
+  - `bitonic`: bitonic sort of 1024 integers in a single thread block.
+    Compare-swap network using `min.s32`/`max.s32` (values positive so
+    signed == unsigned order) and `selp.b32` for direction; partner index
+    `i ^ j` computed as `i + j - 2*(i & j)` (and/add/sub only). `bar.sync`
+    between the read phase and the write phase of every step.
+    **EXACT** vs a CPU-sorted copy.
+  - `topk`: top-16 of 65536 distinct integers (values 1..65536) via
+    `atom.global.max.u32` (validated instruction). 16 rounds: reset a scalar
+    max to 0, accumulate the global max, read it back, mask every element
+    equal to that max to 0. **EXACT** (top16 = 65536..65521).
+- PTX driver validation (bisection, cuModuleLoadData must return 0):
+  - Valid: `min.s32`, `max.s32`, `selp.b32`, `atom.global.max.u32`,
+    `atom.global.min.u32`.
+  - **Shared memory with a REGISTER offset is rejected (218) in every form
+    tested** on this driver (CUDA 13.0 / PTX 7.5-9.0, `.u32`/`.s32`/`.b32`
+    offset registers, `.local` vs `.shared`, `mov.u64 addr`/`cvta.to.shared`
+    computed addresses, prefix/suffix). Only the IMMEDIATE offset `[smem+4]`
+    is accepted. Tiled matmul with a register-computed shared offset is
+    therefore not expressible in inline PTX on this driver; the immediate
+    offset is the only shared-memory addressing available.
+- One real race found and fixed: the bitonic compare-swap network let a
+  thread write its pair before its partner read it (occasional wrong result,
+  e.g. "bad index 198: got 203 expected 198"). Fixed by adding a `bar.sync`
+  between the read phase and the write phase of every step. After the fix:
+  8/8 standalone EXACT and 3/3 full-suite green (24 OK checks, 0 FAIL).
+- Test suite: `tests/run-all.sh` extended with bitonic + topk expectations;
+  full run = ALL TESTS PASS (23 programs, exit 0, 24 OK checks), confirmed
+  stable over 3 consecutive runs.
+- shellcheck clean; README updated (23 programs); COMPLETE-DOSSIER.md
+  regenerated (135 KB, self-contained).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
