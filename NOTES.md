@@ -275,6 +275,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/popc_b32.rs`: population count via `popc.b32`. For 65536 integers (varied bit patterns via a hash multiplier `i*2654435761 ^ i`), compute popcount(x) and compare vs a CPU reference (`x.count_ones()`). Bit-exact. Result **EXACT** (out[0]=0, out[65535]=19). No bugs: EXACT on the first attempt. This validated a NEW instruction: `popc.b32` (population count).
 - Suite: 67 programs, ALL TESTS PASS. shellcheck clean. README updated (67 programs). COMPLETE-DOSSIER.md regenerated (457,435 bytes, 97 sections).
 
+### Round 30 (2026-12-11): atom_max_u64 + clz_loop_b32
+
+- Added `src/atom_max_u64.rs`: max of 65536 u64 integers via `atom.global.max.u64`. Input values 0..255 as u64 (all non-negative), so initializing the accumulator to 0 host-side is safe (max(0, values) = max of values). Bit-exact vs a CPU reference. Result **EXACT** (gpu=255, ref=255). No bugs: EXACT on the first attempt. This validated a NEW atomic instruction: `atom.global.max.u64`.
+- Added `src/clz_loop_b32.rs`: leading-zero count of a u32 via a shift loop (validated instructions only: `setp.eq.u32`, `shr.u32`, `add.u32`, `sub.u32`, `bra`, `mov.u32`). For 65536 integers (varied bit patterns via a hash multiplier; i=0 gives 0 -> clz=32), compute leading_zeros(x) and compare vs a CPU reference. Bit-exact. Result **EXACT** (out[0]=32, out[65535]=0). No bugs: EXACT on the first attempt.
+- **PTX REJECTED (218)**: `bfind.b32` (find most-significant set bit). The GB10 driver JIT rejects it; pivoted to `clz_loop_b32` (loop-based leading-zero count using only validated instructions). The `bfind_b32.rs` file was removed before commit.
+- Suite: 69 programs, ALL TESTS PASS. shellcheck clean. README updated (69 programs). COMPLETE-DOSSIER.md regenerated (467,672 bytes, 99 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

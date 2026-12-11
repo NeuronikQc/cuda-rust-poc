@@ -78,6 +78,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/bitops_b32.rs`](src/bitops_b32.rs) | Integer bit manipulation `y = (~(x^(x<<3)) & 0xFFFF) | (x>>2)` via `xor.b32`/`or.b32`/`not.b32`/`shl.b32`/`and.b32`/`shr.u32`, bit-exact | **EXACT** |
 | [`src/scan_u64.rs`](src/scan_u64.rs) | Inclusive prefix sum of 1024 u64 integers, Hillis-Steele scan (10 steps, `add.u64`+`ld/st.global.u64`+`bar.sync`, ping-pong bufA/bufB, exact) | **EXACT** |
 | [`src/popc_b32.rs`](src/popc_b32.rs) | Population count of 65536 integers via `popc.b32` (varied bit patterns via hash multiplier, bit-exact vs `count_ones()`) | **EXACT** |
+| [`src/atom_max_u64.rs`](src/atom_max_u64.rs) | Max of 65536 u64 integers via `atom.global.max.u64` (non-negative values, accumulator init 0 host-side, bit-exact) | **EXACT** |
+| [`src/clz_loop_b32.rs`](src/clz_loop_b32.rs) | Leading-zero count of 65536 u32 via a shift loop (`setp.eq.u32`+`shr.u32`+`add.u32`+`sub.u32`, bit-exact vs `leading_zeros()`; pivoted from `bfind.b32` which the driver rejects) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -135,7 +137,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 67 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 69 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
