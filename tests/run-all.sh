@@ -116,6 +116,8 @@ expect ceil_f64          "Ceil_f64 check: EXACT"
 expect min3_f64          "Min3_f64 check: EXACT"
 expect clamp_f64         "Clamp_f64 check: EXACT"
 expect floor_f64         "Floor_f64 check: EXACT"
+expect max2_f64          "Max2_f64 check: EXACT"
+expect min2_f64          "Min2_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

@@ -351,6 +351,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/floor_f64.rs`: floor of a f64 array. Algorithm: `t = cvt.rni.u32.f64(x)` (round-to-nearest); `u = cvt.rn.f64.u32(t)` (back to f64, exact since t <= 65535); `p = (u > x)`; `out = u + (p ? -1 : 0)`. `-1.0` via `sub.f64(0, 1)`; `1.0` via `cvt.rn.f64.u32(r=1)`. Input `((i*37+11)%256) + 0.75` (fraction 0.75 -> rni rounds up, u=x+0.25>x, p=true, floor=u-1=integer below). Bit-exact vs CPU floor. Result **EXACT** (out[0]=11, out[65535]=230). No bugs: EXACT on the first attempt.
 - Suite: 91 programs, ALL TESTS PASS. shellcheck clean. README updated (91 programs). COMPLETE-DOSSIER.md regenerated (595,834 bytes, 121 sections).
 
+### Round 42 (2026-12-11): max2_f64 + min2_f64
+
+- Added `src/max2_f64.rs`: max of two f64 arrays (a, b) -> out = max(a, b). `p = (a < b)`; `selp` returns first operand when p true: `selp(b, a, p) = (p ? b : a) = max`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=-117, out[65535]=102). No bugs: EXACT on the first attempt (the `selp` operand-order lesson from rounds 39-41 applied correctly).
+- Added `src/min2_f64.rs`: min of two f64 arrays (a, b) -> out = min(a, b). `p = (a > b)`; `selp` returns first operand when p true: `selp(b, a, p) = (p ? b : a) = min`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=-121, out[65535]=82). No bugs: EXACT on the first attempt.
+- Suite: 93 programs, ALL TESTS PASS. shellcheck clean. README updated (93 programs). COMPLETE-DOSSIER.md regenerated (606,808 bytes, 123 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

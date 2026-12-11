@@ -102,6 +102,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/min3_f64.rs`](src/min3_f64.rs) | Min of three f64 arrays via nested `setp.gt.f64`+`selp.f64` (`min(a,b)` then `min(t1,c)`; `selp` returns first operand when p true → integer-valued → exact) | **EXACT** |
 | [`src/clamp_f64.rs`](src/clamp_f64.rs) | Clamp a f64 array to [lo, hi] via two `selp.f64` (`t1=(x<lo)?lo:x`; `out=(t1>hi)?hi:t1`; `lo=−50`/`hi=50` via `cvt.rn.f64.u32`+`sub.f64`; integer-valued → exact) | **EXACT** |
 | [`src/floor_f64.rs`](src/floor_f64.rs) | Floor of a f64 array via `cvt.rni.u32.f64`+`cvt.rn.f64.u32`+`setp.gt.f64`+`selp.f64`+`sub.f64` (`u=rni(x)`, `p=(u>x)`, `out=u+(p?−1:0)`; fraction 0.75 → exact) | **EXACT** |
+| [`src/max2_f64.rs`](src/max2_f64.rs) | Max of two f64 arrays via `setp.lt.f64`+`selp.f64` (`p=(a<b)`; `selp(b,a,p)=(p?b:a)=max`; `selp` returns first operand when p true → integer-valued → exact) | **EXACT** |
+| [`src/min2_f64.rs`](src/min2_f64.rs) | Min of two f64 arrays via `setp.gt.f64`+`selp.f64` (`p=(a>b)`; `selp(b,a,p)=(p?b:a)=min`; `selp` returns first operand when p true → integer-valued → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -159,7 +161,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 91 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 93 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
