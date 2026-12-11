@@ -72,6 +72,8 @@ expect hist2d_f64    "Hist2d_f64 check: EXACT"
 expect block_reduce_f64 "Block_reduce_f64 check: EXACT"
 expect conv2d_f64    "Conv2d_f64 check: EXACT"
 expect prefix_f64_multiblock "Prefix_f64_multiblock check: EXACT"
+expect matmul_f64_128 "Matmul_f64_128 check: EXACT"
+expect scan_f64_hillis "Scan_f64_hillis check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

@@ -215,6 +215,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/prefix_f64_multiblock.rs`: multi-block prefix sum in double precision: N=8192 (values 0..255), 8 blocks of 1024 elements. Kernel 1: one thread per block sums its elements into sums[b]. Kernel 2: one thread computes the exclusive prefix of the 8 block sums into offsets[b]. Kernel 3: each block (256 threads, 4 elements each) applies offsets[b] plus the sum of all preceding elements. Max prefix = 8192*255 = 2,088,960 < 2^53 -> exact in f64. Result **EXACT** (out[0]=11, out[8191]=1044480 = 32*32640). One bug caught: the CHUNK loop stored through the input pointer instead of the output pointer (overwrote the input, output stayed zero) — fixed by loading the `out` parameter into `%d9`.
 - Suite: 47 programs, ALL TESTS PASS. shellcheck clean. README updated (47 programs). COMPLETE-DOSSIER.md regenerated (300,030 bytes, 77 sections).
 
+### Round 20 (2026-12-11): matmul_f64_128 + scan_f64_hillis
+
+- Added `src/matmul_f64_128.rs`: GEMM C=A*B in double precision: 128x128x128 (values 0..15), one thread per output element, K loop with `mul.f64` + `add.f64`. Accumulator zeroed with `cvt.rn.f64.u32` from an explicitly zeroed register. Sum of 128 products <= 128*15*15 = 28,800 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (C[0]=2880, C[16383]=5760 — identical to the u32 matmul_f32 values, same inputs and computation). No bugs: both programs EXACT on the first attempt.
+- Added `src/scan_f64_hillis.rs`: inclusive prefix sum of 1024 f64 elements via Hillis-Steele: single block of 1024 threads, 10 steps (d = 1..512), each step copies src->dst, `bar.sync`, combines dst[tid] += src[tid-d] for tid >= d, `bar.sync`. Buffers ping-pong between bufA and bufB (unrolled in PTX with explicit `ld.param` per step — no `mov.u64` pointer swap, which is not in the validated instruction set). `bar.sync` is the validated synchronization instruction. Values 0..255 -> max prefix 1024*255 = 261,120 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (out[0]=11, out[1023]=130560 = 4*32640, matching the hand-computed period sum). No bugs.
+- Suite: 49 programs, ALL TESTS PASS. shellcheck clean. README updated (49 programs). COMPLETE-DOSSIER.md regenerated (322,009 bytes, 79 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
