@@ -36,6 +36,8 @@ expect bandwidth  "Copy verified: YES"
 expect scan       "Scan check: EXACT"
 expect histogram  "Histogram check: EXACT"
 expect conv1d     "Conv check: EXACT"
+expect blur2d     "Blur check: EXACT"
+expect reduce2level "Reduction2 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

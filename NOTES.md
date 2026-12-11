@@ -76,6 +76,25 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - shellcheck clean; README updated (19 programs); COMPLETE-DOSSIER.md
   regenerated (110 KB, self-contained).
 
+## Round 5: 2D box blur + two-level reduction (2026-12-11)
+
+- Two new validation programs, 21 total:
+  - `blur2d`: 3x3 box blur of a 256x256 integer image. Edge clamp via
+    `setp.eq.u32` + `@p mov` (validated form); integer `div.u32` by 9
+    (validated in scan.rs). Bit-exact vs a CPU reference computing the same
+    clamp + integer division. **EXACT**.
+  - `reduce2level`: two-level reduction in two launches: launch 1 accumulates
+    per-block partials via `atom.global.add.u32`; launch 2 sums the partials
+    into a scalar (guarded `tid < nb`). Sum of 0..65535 = 2147450880.
+    **EXACT**.
+- Both programs use only PTX instructions already validated by driver
+  bisection in earlier rounds; both returned EXACT on the first compile.
+- Test suite: `tests/run-all.sh` extended with blur2d + reduce2level
+  expectations; full run = ALL TESTS PASS (21 programs, exit 0,
+  22 OK checks).
+- shellcheck clean; README updated (21 programs); COMPLETE-DOSSIER.md
+  regenerated (124 KB, self-contained).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

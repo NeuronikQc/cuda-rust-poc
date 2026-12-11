@@ -30,6 +30,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/softmax.rs`](src/softmax.rs) | Softmax over 2048 floats, two launches (`ex2.approx.f32` + `atom.global.add.f32` sum, then `div.full.f32`), f64 CPU reference | **OK** (max rel. error 1.6e-6 < 1e-4) |
 | [`src/histogram.rs`](src/histogram.rs) | Histogram of 65536 values into 256 bins via `atom.global.add.u32`, CPU reference count | **EXACT** (total 65536) |
 | [`src/conv1d.rs`](src/conv1d.rs) | 1D 5-tap convolution `[1,2,3,2,1]` over 65536 floats, boundary guard (`setp`+`@%p bra`), bit-exact vs CPU | **EXACT** |
+| [`src/blur2d.rs`](src/blur2d.rs) | 3×3 box blur of a 256×256 integer image (edge clamp via `setp.eq.u32`+`@p mov`, integer `/9`), CPU reference | **EXACT** (bit-exact) |
+| [`src/reduce2level.rs`](src/reduce2level.rs) | Two-level reduction (two launches): per-block partials via `atom.global.add.u32`, then scalar sum, sum 0..65535 | **EXACT** (2147450880) |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -87,7 +89,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 19 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 21 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
