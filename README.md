@@ -106,6 +106,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/min2_f64.rs`](src/min2_f64.rs) | Min of two f64 arrays via `setp.gt.f64`+`selp.f64` (`p=(a>b)`; `selp(b,a,p)=(p?b:a)=min`; `selp` returns first operand when p true → integer-valued → exact) | **EXACT** |
 | [`src/step_f64.rs`](src/step_f64.rs) | Heaviside step function of a f64 array via `setp.ge.f64`+`selp.f64` (`out=(x≥0)?1:0`; `1.0` via `cvt.rn.f64.u32`, `0.0` via `sub.f64`; integer-valued → exact) | **EXACT** |
 | [`src/eq_f64.rs`](src/eq_f64.rs) | Equality check of two f64 arrays via `setp.eq.f64`+`selp.f64` (`out=(a==b)?1:0`; `1.0` via `cvt.rn.f64.u32`, `0.0` via `sub.f64`; integer-valued → exact) | **EXACT** |
+| [`src/ne_f64.rs`](src/ne_f64.rs) | Inequality check of two f64 arrays via `setp.eq.f64`+`sub.f64` (`out=(a!=b)?1:0`; `p=(a==b)`, `selp(zero,one,p)=(p?zero:one)`; integer-valued → exact) | **EXACT** |
+| [`src/lt_f64.rs`](src/lt_f64.rs) | Less-than check of two f64 arrays via `setp.lt.f64`+`selp.f64` (`out=(a<b)?1:0`; `1.0` via `cvt.rn.f64.u32`, `0.0` via `sub.f64`; integer-valued → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -163,7 +165,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 95 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 97 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

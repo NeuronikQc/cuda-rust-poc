@@ -363,6 +363,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/eq_f64.rs`: equality check of two f64 arrays (a, b) -> `out = (a == b) ? 1.0 : 0.0`. `p = (a == b)` via `setp.eq.f64`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64`. `selp` returns first operand when p true: `selp(one, zero, p) = (p ? one : zero)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=1, out[65535]=1). No bugs: EXACT on the first attempt.
 - Suite: 95 programs, ALL TESTS PASS. shellcheck clean. README updated (95 programs). COMPLETE-DOSSIER.md regenerated (617,523 bytes, 125 sections).
 
+### Round 44 (2026-12-11): ne_f64 + lt_f64
+
+- Added `src/ne_f64.rs`: inequality check of two f64 arrays (a, b) -> `out = (a != b) ? 1.0 : 0.0`. `p = (a == b)` via `setp.eq.f64`. `out = (p ? 0.0 : 1.0) = selp(zero, one, p)`. `selp` returns first operand when p true: `selp(zero, one, p) = (p ? zero : one)`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=1, out[65535]=1). No bugs: EXACT on the first attempt (the `selp` operand-order lesson from rounds 39-43 applied correctly).
+- Added `src/lt_f64.rs`: less-than check of two f64 arrays (a, b) -> `out = (a < b) ? 1.0 : 0.0`. `p = (a < b)` via `setp.lt.f64`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64`. `selp` returns first operand when p true: `selp(one, zero, p) = (p ? one : zero)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=0, out[65535]=0). No bugs: EXACT on the first attempt.
+- Suite: 97 programs, ALL TESTS PASS. shellcheck clean. README updated (97 programs). COMPLETE-DOSSIER.md regenerated (628,816 bytes, 127 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
