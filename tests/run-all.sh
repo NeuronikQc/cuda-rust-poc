@@ -102,6 +102,8 @@ expect brev_b32         "Brev_b32 check: EXACT"
 expect reduce_u32_minmax "Reduce_u32_minmax check: EXACT"
 expect xorshift32       "Xorshift32 check: EXACT"
 expect matmul_u32       "Matmul_u32 check: EXACT"
+expect binary_search_u32 "Binary_search_u32 check: EXACT"
+expect conv2d_f32        "Conv2d_f32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

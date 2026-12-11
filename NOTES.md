@@ -307,6 +307,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/matmul_u32.rs`: integer matrix multiply C = A*B, 128x128 u32. A[i]=(i*37+11)%256, B[i]=(i*53+7)%256. Each output = sum of 128 products (max 255*255=65025, sum max 128*65025=8323200 < 2^32, no overflow). Bit-exact vs a CPU reference (u32 wrapping, no overflow). Uses `mul.lo.u32`/`add.u32`/`ld/st.global.u32` (all validated). Result **EXACT** (C[0]=1153728, C[16383]=2389120). No bugs: EXACT on the first attempt.
 - Suite: 77 programs, ALL TESTS PASS. shellcheck clean. README updated (77 programs). COMPLETE-DOSSIER.md regenerated (514,081 bytes, 107 sections).
 
+### Round 35 (2026-12-11): binary_search_u32 + conv2d_f32
+
+- Added `src/binary_search_u32.rs`: binary search in a sorted distinct u32 array. arr[i]=i*2 (0..2046, 1024 elems, distinct). queries[j]=((j*37+11)%1024)*2 (always in arr). Each thread searches one query; result = index. `setp`/`bra`/`div.u32` (all validated). Bit-exact vs a CPU binary search. Result **EXACT** (out[0]=11, out[65535]=998; 998=(65535*37+11)%1024). No bugs: EXACT on the first attempt.
+- Added `src/conv2d_f32.rs`: f32 port of the existing u32 `conv2d`. 256x256 f32 image, values (i*37+11)%256 as f32 (integer-valued). 5-point cross: out = 5*center - up - down - left - right (clamped borders). Integer result (max 1275, min -1020) -> exact in f32. `mul.f32`/`add/sub.f32`, `@p mov`, `ld/st.global.f32` (all validated); `mov.f32` immediate `0f40A00000` = 5.0. Result **EXACT** (out[0]=-26, out[65535]=267). No bugs: EXACT on the first attempt.
+- Suite: 79 programs, ALL TESTS PASS. shellcheck clean. README updated (79 programs). COMPLETE-DOSSIER.md regenerated (528,354 bytes, 109 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
