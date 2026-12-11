@@ -203,6 +203,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - One bug caught during development: the first matvec_f64 host reference had a type error (`% 16 as u64` parsed as `u32 % u64`); fixed by computing the reference from the integer-valued input arrays.
 - Suite: 43 programs, ALL TESTS PASS. shellcheck clean. README updated (43 programs). COMPLETE-DOSSIER.md regenerated (262,865 bytes, 73 sections).
 
+### Round 18 (2026-12-11): hist2d_f64 + block_reduce_f64
+
+- Added `src/hist2d_f64.rs`: 2D joint histogram of two 4096-element integer signals into a 16x16=256-bin grid, counted with `atom.global.add.f64`. Bin = (A[i]/16)*16 + B[i]/16. Every bin count is an exact integer < 2^24, so the f64 accumulation is exact and order-independent; bit-exact vs a CPU reference count. Result **EXACT** (sum=4096, expected=4096). Two bugs caught: (1) `% 256 as f64` operator-precedence type error in the input generator; (2) the PTX atomic-add constant register `%r11` was read uninitialized (garbage value 536852480 in bin 0) — fixed by initializing it with `mov.u32 %r11, 1` before `cvt.rn.f64.u32`.
+- Added `src/block_reduce_f64.rs`: two-step reduction in double precision: 65536 elements (values 0..255), 256 threads each summing 256 contiguous elements into `partials[tid]` with `add.f64` (step 1: one thread per partial, no race), then a second kernel adds the 256 partials with `atom.global.add.f64` into a single accumulator. Total sum <= 65536*255 = 16,711,680 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (gpu=8355840 ref=8355840 = 256*32640). One bug caught: the accumulator was initialized from `%r3` (tid.x) instead of 0, inflating every partial by its tid (total off by exactly sum(0..255)=32640); fixed by zeroing a dedicated register `%r12`.
+- Suite: 45 programs, ALL TESTS PASS. shellcheck clean. README updated (45 programs). COMPLETE-DOSSIER.md regenerated (278,801 bytes, 75 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

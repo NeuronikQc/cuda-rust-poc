@@ -1,5 +1,5 @@
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T19:55:10Z
+Date: 2026-12-11T20:05:23Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -13,6 +13,17 @@ rustc -O src/bitonic_f32.rs -> bin/bitonic_f32
 rustc -O src/bitonic_f64.rs -> bin/bitonic_f64
 rustc -O src/bitonic.rs -> bin/bitonic
 rustc -O src/bitrev.rs -> bin/bitrev
+rustc -O src/block_reduce_f64.rs -> bin/block_reduce_f64
+warning: unused variable: `partials`
+  --> src/block_reduce_f64.rs:52:13
+   |
+52 |         let partials = std::slice::from_raw_parts_mut(hpart as *mut f64, nthreads as usize);
+   |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_partials`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
 rustc -O src/blur2d.rs -> bin/blur2d
 rustc -O src/conv1d_f64.rs -> bin/conv1d_f64
 rustc -O src/conv1d.rs -> bin/conv1d
@@ -118,6 +129,59 @@ warning: variable `pA` should have a snake case name
    |                 ^^ help: convert the identifier to snake case: `p_a`
 
 warning: 3 warnings emitted
+
+rustc -O src/hist2d_f64.rs -> bin/hist2d_f64
+warning: variable `hA` should have a snake case name
+  --> src/hist2d_f64.rs:38:17
+   |
+38 |         let mut hA: *mut c_void = ptr::null_mut();
+   |                 ^^ help: convert the identifier to snake case: `h_a`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: variable `hB` should have a snake case name
+  --> src/hist2d_f64.rs:39:17
+   |
+39 |         let mut hB: *mut c_void = ptr::null_mut();
+   |                 ^^ help: convert the identifier to snake case: `h_b`
+
+warning: variable `hH` should have a snake case name
+  --> src/hist2d_f64.rs:40:17
+   |
+40 |         let mut hH: *mut c_void = ptr::null_mut();
+   |                 ^^ help: convert the identifier to snake case: `h_h`
+
+warning: variable `A` should have a snake case name
+  --> src/hist2d_f64.rs:42:13
+   |
+42 |         let A = std::slice::from_raw_parts_mut(hA as *mut f64, n as usize);
+   |             ^ help: convert the identifier to snake case: `a`
+
+warning: variable `B` should have a snake case name
+  --> src/hist2d_f64.rs:43:13
+   |
+43 |         let B = std::slice::from_raw_parts_mut(hB as *mut f64, n as usize);
+   |             ^ help: convert the identifier to snake case: `b`
+
+warning: variable `pA` should have a snake case name
+  --> src/hist2d_f64.rs:47:17
+   |
+47 |         let mut pA: *mut c_void = hA;
+   |                 ^^ help: convert the identifier to snake case: `p_a`
+
+warning: variable `pB` should have a snake case name
+  --> src/hist2d_f64.rs:48:17
+   |
+48 |         let mut pB: *mut c_void = hB;
+   |                 ^^ help: convert the identifier to snake case: `p_b`
+
+warning: variable `pH` should have a snake case name
+  --> src/hist2d_f64.rs:49:17
+   |
+49 |         let mut pH: *mut c_void = hH;
+   |                 ^^ help: convert the identifier to snake case: `p_h`
+
+warning: 8 warnings emitted
 
 rustc -O src/hist2d.rs -> bin/hist2d
 warning: variable `hA` should have a snake case name
@@ -401,7 +465,7 @@ rustc -O src/transpose_f64.rs -> bin/transpose_f64
 rustc -O src/transpose.rs -> bin/transpose
 rustc -O src/verify.rs -> bin/verify
 rustc -O src/zerocopy.rs -> bin/zerocopy
-OK: 44 binaries in bin/
+OK: 46 binaries in bin/
 --- managed (exit 0, attempt 1) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
@@ -411,16 +475,16 @@ sample c[17]=51 c[100]=300
 OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
 --- verify (exit 0, attempt 1) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 2.938 ms
+JIT time: 0.208 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=1.848 ms/launch
+Steady: launch=0 sync=0 time=0.039 ms/launch
 OK: 'Exact result: YES' found in verify
 --- bench (exit 0, attempt 1) ---
-JIT first launch: 2.885 ms
-Steady-state (10 launches): 2.202 ms/launch
+JIT first launch: 1.350 ms
+Steady-state (10 launches): 0.065 ms/launch
 Exact result: YES
-Effective throughput: 5712.0 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 194193.3 GB/s (traffic 12.58 MB/launch)
 OK: 'Exact result: YES' found in bench
 --- saxpy (exit 0, attempt 1) ---
 AllocManaged a: 0
@@ -466,9 +530,9 @@ Sum of squares: 93822844764160 expected 93822844764160 OK
 OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
 --- bandwidth (exit 0, attempt 1) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 2.496 ms
-Steady-state (5 launches): 3.523 ms/launch
-Effective bandwidth: 35.5 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 0.910 ms
+Steady-state (5 launches): 1.297 ms/launch
+Effective bandwidth: 96.4 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 OK: 'Copy verified: YES' found in bandwidth
 --- scan (exit 0, attempt 1) ---
@@ -659,22 +723,36 @@ cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Matvec_f64 check: EXACT (y[0]=16256 y[255]=16256)
 OK: 'Matvec_f64 check: EXACT' found in matvec_f64
+--- hist2d_f64 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Hist2d_f64 check: EXACT (sum=4096 expected=4096)
+OK: 'Hist2d_f64 check: EXACT' found in hist2d_f64
+--- block_reduce_f64 (exit 0, attempt 1) ---
+cuLaunchKernel step1: 0
+cuCtxSynchronize step1: 0
+cuLaunchKernel step2: 0
+cuCtxSynchronize step2: 0
+Block_reduce_f64 check: EXACT (gpu=8355840 ref=8355840)
+OK: 'Block_reduce_f64 check: EXACT' found in block_reduce_f64
 --- softmax (exit 0, attempt 1) ---
 launch exp: 0
 sync exp: 0
 launch div: 0
 sync div: 0
-Softmax check: OK (max relative error 1.81e-6, tolerance 1e-4)
+Softmax check: OK (max relative error 2.21e-6, tolerance 1e-4)
 OK: 'Softmax check: OK' found in softmax
 --- diag (exit 0, attempt 1) ---
-cuDevicePrimaryCtxRetain: 0 ctx=0xad3eeb911400
+cuDevicePrimaryCtxRetain: 0 ctx=0xb4a794d4e400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xad3eeb911400
+cuCtxGetCurrent: 0 cur=0xb4a794d4e400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 OK: 'cuInit: 0' found in diag
 --- memtest (exit 0, attempt 1) ---
-cuMemAllocManaged: 0 p=0xeaf4e0000000
+cuMemAllocManaged: 0 p=0xe1dec0000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000
