@@ -196,6 +196,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Both programs were written using ONLY validated PTX instructions (ld.param.f64, mul.f64, add.f64, ld/st.global.f64, div.u32, mul.lo.u32), so they compiled and ran EXACT on the first attempt with no debug cycles.
 - Suite: 41 programs, ALL TESTS PASS. shellcheck clean. README updated (41 programs). COMPLETE-DOSSIER.md regenerated (250,417 bytes, 71 sections).
 
+### Round 16 (2026-12-11): bitrev + matvec_f64
+
+- Added `src/bitrev.rs`: bit-reversal permutation of 1024 integers, `out[bitrev(i)] = in[i]` where bitrev(i) reverses the low 10 bits of i. Computed per thread with a 10-iteration loop using only validated instructions (`and.b32`, `mul.lo.u32` by 2 instead of shl, `shr.u32`, `add.u32`, `setp`, `bra`). Bit reversal is an involution on powers of two, so the mapping is a bijection; verified by a `seen[]` multiset check. Result **EXACT** (bijection=YES, sum=130560).
+- Added `src/matvec_f64.rs`: matrix-vector product y = A*x (GEMV) in double precision: 256x256 matrix (values 0..15), one thread per row, K loop with `mul.f64` + `add.f64`. Accumulator zeroed with `cvt.rn.f64.u32` (mov.f64 immediate rejected 218). Sum of 256 products <= 256*15*15 = 57,600 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (y[0]=16256, y[255]=16256; the identical values are expected because 256*13 = 3328 = 16*208, so every row of A has the same value pattern mod 16).
+- One bug caught during development: the first matvec_f64 host reference had a type error (`% 16 as u64` parsed as `u32 % u64`); fixed by computing the reference from the integer-valued input arrays.
+- Suite: 43 programs, ALL TESTS PASS. shellcheck clean. README updated (43 programs). COMPLETE-DOSSIER.md regenerated (262,865 bytes, 73 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

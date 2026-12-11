@@ -66,6 +66,8 @@ expect scan_f64    "Scan_f64 check: EXACT"
 expect conv1d_f64  "Conv1d_f64 check: EXACT"
 expect poly_f64    "Poly_f64 check: EXACT"
 expect strided_2d_copy "Strided_2d_copy check: EXACT"
+expect bitrev        "Bitrev check: EXACT"
+expect matvec_f64    "Matvec_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
