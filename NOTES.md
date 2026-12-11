@@ -294,6 +294,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/scatter_u32.rs`: scatter 65536 u32 values: `out[(i*7+13) % n] = values[i]`. The inverse of gather. gcd(7, 65536)=1 -> the index mapping is a bijection, so every out[j] is written exactly once; verified element-wise. Integer values -> exact. Uses `st.global.u32` to computed indices (all validated). Result **EXACT** (out[0]=52, out[65535]=193). No bugs: EXACT on the first attempt.
 - Suite: 73 programs, ALL TESTS PASS. shellcheck clean. README updated (73 programs). COMPLETE-DOSSIER.md regenerated (490,094 bytes, 103 sections).
 
+### Round 33 (2026-12-11): brev_b32 + reduce_u32_minmax
+
+- Validated a NEW instruction: `brev.b32` (bit-reverse) via a minimal probe (`cuModuleLoadData: 0`, `brev(0x80000000) = 0x00000001`). It was previously untested.
+- Added `src/brev_b32.rs`: reverse the bit order of 65536 u32 values via `brev.b32`. Input = `(i as u32).wrapping_mul(2654435761)` (Knuth multiplicative hash, full 32-bit range incl. the high bit). Bit-exact vs CPU `reverse_bits()`. Result **EXACT** (out[0]=0x00000000, out[65535]=0xf2619edb). No bugs: EXACT on the first attempt.
+- Added `src/reduce_u32_minmax.rs`: min/max of 65536 u32 integers via `atom.global.min.u32` + `atom.global.max.u32` (both validated). Input values 0..255. min accumulator init `u32::MAX` host-side -> min(MAX, values) = true min; max init 0 -> max(0, values) = true max. Bit-exact vs a CPU reference. Result **EXACT** (min gpu=0 ref=0, max gpu=255 ref=255). No bugs: EXACT on the first attempt.
+- Suite: 75 programs, ALL TESTS PASS. shellcheck clean. README updated (75 programs). COMPLETE-DOSSIER.md regenerated (500,456 bytes, 105 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

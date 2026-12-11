@@ -98,6 +98,8 @@ expect atom_min_u64    "Atom_min_u64 check: EXACT"
 expect strided_copy_f32 "Strided_copy_f32 check: EXACT"
 expect gather_u64      "Gather_u64 check: EXACT"
 expect scatter_u32     "Scatter_u32 check: EXACT"
+expect brev_b32         "Brev_b32 check: EXACT"
+expect reduce_u32_minmax "Reduce_u32_minmax check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
