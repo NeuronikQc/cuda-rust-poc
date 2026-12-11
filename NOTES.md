@@ -257,6 +257,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/hist2d_f32.rs`: 2D joint histogram of two 4096-element integer signals into 16x16=256 bins via `atom.global.add.f32`. Count 1.0 via `mov.f32` immediate `0f3F800000` (validated in `hist_f32`). Sum of 4096 counts in f32 = exactly 4096 (integers < 2^24 are exact in f32). Per-bin comparison vs a CPU reference + total check. Result **EXACT** (sum=4096, expected=4096, total_ok=true). No bugs: EXACT on the first attempt.
 - Suite: 61 programs, ALL TESTS PASS. shellcheck clean. README updated (61 programs). COMPLETE-DOSSIER.md regenerated (411,425 bytes, 91 sections).
 
+### Round 27 (2026-12-11): reduce_u64 + matvec_f32
+
+- Added `src/reduce_u64.rs`: sum of 65536 u64 integers via `atom.global.add.u64` (u64 source, validated). Input values are small integers so the sum <= 65536*255 = 16,711,680 < 2^64. Accumulator zeroed host-side. Result **EXACT** (gpu=8355840, ref=8355840). No bugs: EXACT on the first attempt. This validated a NEW instruction: `ld.global.u64` (u64 load from global memory) paired with `atom.global.add.u64`. The sum 8355840 = 256*32640 matches the gather/gather_f64 programs (same input pattern).
+- Added `src/matvec_f32.rs`: matrix-vector product `y = A*x`, A is 128x128, integer-valued. Mirrors `matvec_f64` but in f32: one thread per output row, K loop with `mul.f32` + `add.f32`. Accumulator zeroed with `cvt.rn.f32.u32` from an explicitly zeroed register. Values are small integers so all products and the row sums are exactly representable in f32 (integers < 2^24), bit-exact vs a u64 CPU reference. Result **EXACT** (y[0]=7552, y[127]=6976). No bugs: EXACT on the first attempt.
+- Suite: 63 programs, ALL TESTS PASS. shellcheck clean. README updated (63 programs). COMPLETE-DOSSIER.md regenerated (424,612 bytes, 93 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

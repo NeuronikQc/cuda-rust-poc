@@ -72,6 +72,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/prefix_f64_bar.rs`](src/prefix_f64_bar.rs) | Inclusive prefix sum of 4096 f64 elements, 1 block of 1024 threads × 4 elements (3 buffers: totals + bufA/bufB ping-pong, `bar.sync`, Hillis-Steele 10 steps, exact < 2⁵³) | **EXACT** |
 | [`src/bitonic_f64_1024.rs`](src/bitonic_f64_1024.rs) | Bitonic sort of 1024 f64 elements (single block of 1024 threads, mirrors `bitonic_f64_512` with k ≤ 1024, distinct values, sorted + sum verified) | **EXACT** |
 | [`src/hist2d_f32.rs`](src/hist2d_f32.rs) | 2D joint histogram of two 4096-element integer signals into 16×16=256 bins via `atom.global.add.f32` (count 1.0 via `mov.f32` immediate, per-bin + sum verified) | **EXACT** |
+| [`src/reduce_u64.rs`](src/reduce_u64.rs) | Sum of 65536 u64 integers via `atom.global.add.u64` (`ld.global.u64` + u64 source, exact < 2⁶⁴) | **EXACT** |
+| [`src/matvec_f32.rs`](src/matvec_f32.rs) | Matrix-vector product `y = A·x`, A 128×128, integer-valued in f32 (`mul.f32`+`add.f32`, one thread per row, exact < 2²⁴) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -129,7 +131,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 61 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 63 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

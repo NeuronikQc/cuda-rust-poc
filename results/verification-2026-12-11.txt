@@ -1,5 +1,5 @@
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T20:57:00Z
+Date: 2026-12-11T21:02:30Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -594,6 +594,42 @@ warning: variable `refC` should have a snake case name
 
 warning: 7 warnings emitted
 
+rustc -O src/matvec_f32.rs -> bin/matvec_f32
+warning: unnecessary parentheses around function argument
+  --> src/matvec_f32.rs:42:64
+   |
+42 |         let A = std::slice::from_raw_parts_mut(hA as *mut f32, (rows as usize * cols as usize));
+   |                                                                ^                             ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+42 -         let A = std::slice::from_raw_parts_mut(hA as *mut f32, (rows as usize * cols as usize));
+42 +         let A = std::slice::from_raw_parts_mut(hA as *mut f32, rows as usize * cols as usize);
+   |
+
+warning: variable `hA` should have a snake case name
+  --> src/matvec_f32.rs:38:17
+   |
+38 |         let mut hA: *mut c_void = ptr::null_mut();
+   |                 ^^ help: convert the identifier to snake case: `h_a`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: variable `A` should have a snake case name
+  --> src/matvec_f32.rs:42:13
+   |
+42 |         let A = std::slice::from_raw_parts_mut(hA as *mut f32, (rows as usize * cols as usize));
+   |             ^ help: convert the identifier to snake case: `a`
+
+warning: variable `pA` should have a snake case name
+  --> src/matvec_f32.rs:48:17
+   |
+48 |         let mut pA: *mut c_void = hA;
+   |                 ^^ help: convert the identifier to snake case: `p_a`
+
+warning: 4 warnings emitted
+
 rustc -O src/matvec_f64.rs -> bin/matvec_f64
 warning: variable `hA` should have a snake case name
   --> src/matvec_f64.rs:37:17
@@ -696,6 +732,22 @@ warning: unused variable: `hmax`
 warning: 2 warnings emitted
 
 rustc -O src/reduce_f64.rs -> bin/reduce_f64
+rustc -O src/reduce_u64.rs -> bin/reduce_u64
+warning: unnecessary parentheses around assigned value
+  --> src/reduce_u64.rs:41:45
+   |
+41 |         for i in 0..n as usize { input[i] = (((i as u64) * 37 + 11) % 256); }
+   |                                             ^                            ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+41 -         for i in 0..n as usize { input[i] = (((i as u64) * 37 + 11) % 256); }
+41 +         for i in 0..n as usize { input[i] = ((i as u64) * 37 + 11) % 256; }
+   |
+
+warning: 1 warning emitted
+
 rustc -O src/reduction.rs -> bin/reduction
 rustc -O src/saxpy_f64.rs -> bin/saxpy_f64
 rustc -O src/saxpy.rs -> bin/saxpy
@@ -773,7 +825,7 @@ rustc -O src/transpose_f64.rs -> bin/transpose_f64
 rustc -O src/transpose.rs -> bin/transpose
 rustc -O src/verify.rs -> bin/verify
 rustc -O src/zerocopy.rs -> bin/zerocopy
-OK: 62 binaries in bin/
+OK: 64 binaries in bin/
 --- managed (exit 0, attempt 1) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
@@ -783,16 +835,16 @@ sample c[17]=51 c[100]=300
 OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
 --- verify (exit 0, attempt 1) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 0.596 ms
+JIT time: 1.128 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=0.094 ms/launch
+Steady: launch=0 sync=0 time=2.401 ms/launch
 OK: 'Exact result: YES' found in verify
 --- bench (exit 0, attempt 1) ---
-JIT first launch: 1.936 ms
-Steady-state (10 launches): 0.020 ms/launch
+JIT first launch: 6.062 ms
+Steady-state (10 launches): 0.239 ms/launch
 Exact result: YES
-Effective throughput: 632233.9 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 52581.6 GB/s (traffic 12.58 MB/launch)
 OK: 'Exact result: YES' found in bench
 --- saxpy (exit 0, attempt 1) ---
 AllocManaged a: 0
@@ -838,9 +890,9 @@ Sum of squares: 93822844764160 expected 93822844764160 OK
 OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
 --- bandwidth (exit 0, attempt 1) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 0.927 ms
-Steady-state (5 launches): 0.827 ms/launch
-Effective bandwidth: 151.1 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 2.116 ms
+Steady-state (5 launches): 2.045 ms/launch
+Effective bandwidth: 61.1 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 OK: 'Copy verified: YES' found in bandwidth
 --- scan (exit 0, attempt 1) ---
@@ -1157,22 +1209,36 @@ cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Hist2d_f32 check: EXACT (sum=4096 expected=4096 total_ok=true)
 OK: 'Hist2d_f32 check: EXACT' found in hist2d_f32
+--- reduce_u64 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Reduce_u64 check: EXACT (gpu=8355840 ref=8355840)
+OK: 'Reduce_u64 check: EXACT' found in reduce_u64
+--- matvec_f32 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Matvec_f32 check: EXACT (y[0]=7552 y[127]=6976)
+OK: 'Matvec_f32 check: EXACT' found in matvec_f32
 --- softmax (exit 0, attempt 1) ---
 launch exp: 0
 sync exp: 0
 launch div: 0
 sync div: 0
-Softmax check: OK (max relative error 1.69e-6, tolerance 1e-4)
+Softmax check: OK (max relative error 2.21e-6, tolerance 1e-4)
 OK: 'Softmax check: OK' found in softmax
 --- diag (exit 0, attempt 1) ---
-cuDevicePrimaryCtxRetain: 0 ctx=0xc824daac5400
+cuDevicePrimaryCtxRetain: 0 ctx=0xb2551b474400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xc824daac5400
+cuCtxGetCurrent: 0 cur=0xb2551b474400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 OK: 'cuInit: 0' found in diag
 --- memtest (exit 0, attempt 1) ---
-cuMemAllocManaged: 0 p=0xeacfa0000000
+cuMemAllocManaged: 0 p=0xff1680000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000
