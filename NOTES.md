@@ -160,6 +160,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - First draft of bitonic_f32 used `sub.u32` on predicates (invalid PTX); replaced with the proven integer-bitonic pair structure before compiling.
 - Suite: 31 programs, ALL TESTS PASS. shellcheck clean. README updated (31 programs). COMPLETE-DOSSIER.md regenerated (192,306 bytes, 61 sections).
 
+### Round 11 (2026-12-11): hist_f32 + dot_f64, f64 instruction validation
+
+- Validated the f64 instruction set by per-instruction module load (cuModuleLoadData must return 0): `mov.f64` (reg), `add.f64`, `sub.f64`, `mul.f64`, `cvt.rn.f64.u32`, `ld.param.f64`, `ld.global.f64`, `st.global.f64`, `atom.global.add.f64`, `setp.lt.f64`, `selp.f64` all load (result 0). REJECTED (218): `mov.f64` with `0f...` immediate (f64 immediates use a different encoding), `fma.rn.f64`, `cvt.rn.u32.f64` — documented driver limits; workarounds used (register loads, mul+add instead of fma).
+- Added `src/hist_f32.rs`: atomic float histogram — 65536 integer values (0..255) counted into 256 float bins with `atom.global.add.f32`. Every bin count is an exact integer < 2^24, so the float accumulation is exact and order-independent; bit-exact vs a CPU reference count. Result **EXACT** (sum=65536). Bins zeroed host-side (cuMemsetD8 returns 201 on GB10).
+- Added `src/dot_f64.rs`: sum of squares of 0..4095 in double precision via `cvt.rn.f64.u32` + `mul.f64` + `atom.global.add.f64`. The result 22,898,104,320 = 4095*4096*8191/6 is an integer < 2^53, so the f64 accumulation is exact and order-independent; bit-exact vs a u64 CPU reference. Result **EXACT** (gpu=22898104320 ref=22898104320).
+- Suite: 33 programs, ALL TESTS PASS. shellcheck clean. README updated (33 programs). COMPLETE-DOSSIER.md regenerated (202,439 bytes, 63 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
