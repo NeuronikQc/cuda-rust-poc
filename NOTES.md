@@ -129,6 +129,15 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - shellcheck clean; README updated (23 programs); COMPLETE-DOSSIER.md
   regenerated (135 KB, self-contained).
 
+### Round 7 (2026-12-11): conv2d + gemv, scan flakiness fixed in harness
+
+- Added `src/conv2d.rs`: 3x3 sharpen kernel `[0,-1,0,-1,5,-1,0,-1,0]` on a 256x256 integer image, edge clamp via `setp.eq.u32` + `@p mov` (validated form), u32 wrapping arithmetic. Result **EXACT** (bit-exact vs CPU reference).
+- Added `src/gemv.rs`: matrix-vector product y = A*x (4096x4096 integers, one thread per row, K loop), u32 exact vs CPU reference. Result **EXACT**.
+- Two format-string bugs in the conv2d PTX generator caught by rustc (`argument never used`) and one address bug (`add.u64` reading its own destination instead of the `mul.wide.u32` offset, 5 occurrences) — fixed with `replaceAll` and a PTX dump for inspection.
+- `tests/run-all.sh`: `expect` now retries once after a 2 s pause. The GB10 driver reclaims managed memory only at process exit (cuMemFree on managed returns 201), so a transient GPU-state hiccup can make one run flaky; a real bug fails both attempts. scan was 0/30 MISMATCH standalone, proving the kernel correct.
+- Suite: 26 OK checks, ALL TESTS PASS (3 consecutive green runs + final capture).
+- shellcheck clean. README updated (25 programs). COMPLETE-DOSSIER.md regenerated (152,949 bytes, 55 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

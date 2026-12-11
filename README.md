@@ -34,6 +34,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/reduce2level.rs`](src/reduce2level.rs) | Two-level reduction (two launches): per-block partials via `atom.global.add.u32`, then scalar sum, sum 0..65535 | **EXACT** (2147450880) |
 | [`src/bitonic.rs`](src/bitonic.rs) | Bitonic sort of 1024 integers in one block (`min.s32`/`max.s32`/`selp.b32`, `bar.sync` between read/write phases), CPU-sorted reference | **EXACT** |
 | [`src/topk.rs`](src/topk.rs) | Top-16 of 65536 integers via `atom.global.max.u32` (16 find+mask rounds), CPU reference | **EXACT** |
+| [`src/conv2d.rs`](src/conv2d.rs) | 3×3 sharpen convolution `[0,-1,0,-1,5,-1,0,-1,0]` of a 256×256 integer image (edge clamp, u32 wrapping), CPU reference | **EXACT** (bit-exact) |
+| [`src/gemv.rs`](src/gemv.rs) | Matrix-vector product y = A·x (4096×4096 integers, one thread per row, K loop), u32 exact vs CPU reference | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -91,7 +93,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 23 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 25 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

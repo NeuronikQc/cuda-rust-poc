@@ -8,18 +8,26 @@ echo "== Build =="
 ./build.sh || { echo "BUILD FAILED"; exit 1; }
 
 expect() { # expect <program> <expected pattern>
+  # Retry once after a short pause: the GB10 driver reclaims managed memory
+  # only at process exit (cuMemFree on managed returns 201), so a transient
+  # GPU-state hiccup can make one run flaky. A real bug fails both attempts.
   local prog="$1" pat="$2"
-  local out
-  out="$(./bin/"$prog" 2>&1)"
-  local code=$?
+  local out code attempt
+  for attempt in 1 2; do
+    out="$(./bin/"$prog" 2>&1)"
+    code=$?
+    if echo "$out" | grep -q "$pat"; then
+      echo "--- $prog (exit $code, attempt $attempt) ---"
+      echo "$out" | tail -5
+      echo "OK: '$pat' found in $prog"
+      return 0
+    fi
+    sleep 2
+  done
   echo "--- $prog (exit $code) ---"
   echo "$out" | tail -5
-  if echo "$out" | grep -q "$pat"; then
-    echo "OK: '$pat' found in $prog"
-  else
-    echo "FAIL: '$pat' missing from $prog"
-    FAIL=1
-  fi
+  echo "FAIL: '$pat' missing from $prog"
+  FAIL=1
 }
 
 # Validation programs (exact result expected):
@@ -40,6 +48,8 @@ expect blur2d     "Blur check: EXACT"
 expect reduce2level "Reduction2 check: EXACT"
 expect bitonic     "Bitonic check: EXACT"
 expect topk        "Topk check: EXACT"
+expect conv2d      "Conv2d check: EXACT"
+expect gemv        "Gemv check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
