@@ -38,6 +38,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/gemv.rs`](src/gemv.rs) | Matrix-vector product y = A·x (4096×4096 integers, one thread per row, K loop), u32 exact vs CPU reference | **EXACT** |
 | [`src/hist2d.rs`](src/hist2d.rs) | 2D joint histogram of two 256×256 images into a 16×16=256-bin grid (`atom.global.add.u32`), CPU reference | **EXACT** |
 | [`src/prefix_f32.rs`](src/prefix_f32.rs) | Two-level floating-point prefix sum over 4096 values (`shfl.sync` + `add.f32`, exact for integers < 2²⁴) | **EXACT** (bit-exact) |
+| [`src/matmul_f32.rs`](src/matmul_f32.rs) | 128×128×128 single-precision matrix multiply C=A·B (one thread per output, K loop, `fma.rn.f32`, small integers → bit-exact) | **EXACT** (bit-exact) |
+| [`src/gather.rs`](src/gather.rs) | Strided gather `out[i]=in[(i·7+13)%n]` over 65536 integers, gcd(7,65536)=1 → bijection proven by seen[] check | **EXACT** (bijection) |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -95,7 +97,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 27 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 29 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

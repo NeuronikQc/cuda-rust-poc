@@ -146,6 +146,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Two bugs caught during development: (1) the intra-warp scan initially read the shuffled value AFTER overwriting the accumulator (double-count); fixed by reading `%b2` before updating `%b1`. (2) the host-side expected formula used `i*(i-1)/2` (exclusive) instead of `i*(i+1)/2` (inclusive); fixed.
 - Suite: 28 OK checks, ALL TESTS PASS. shellcheck clean. README updated (27 programs). COMPLETE-DOSSIER.md regenerated (167,042 bytes, 57 sections).
 
+### Round 9 (2026-12-11): matmul_f32 + gather
+
+- Added `src/matmul_f32.rs`: 128x128x128 single-precision matrix multiply C = A*B (row-major), one thread per output element, K loop with `fma.rn.f32`. Values are small integers (0..15) so every product and sum is exactly representable in f32; bit-exact vs a CPU reference using `f32::mul_add`. Result **EXACT** (C[0]=2880, C[16383]=5760).
+- Added `src/gather.rs`: strided gather `out[i] = in[(i*7 + 13) % n]` over 65536 integers with a=7, b=13. gcd(7, 65536)=1 so the index map is a bijection; verified directly (every element) and by a `seen[]` multiset check that every source index is hit exactly once. Result **EXACT** (bijection=YES, sum=8355840).
+- One bug caught during development: operator precedence in the matmul input init (`% 16 as f32` bound to `16 as f32` instead of the whole expression); fixed with explicit parentheses.
+- Suite: 30 OK checks, ALL TESTS PASS. shellcheck clean. README updated (29 programs). COMPLETE-DOSSIER.md regenerated (181,070 bytes, 59 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
