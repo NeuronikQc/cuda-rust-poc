@@ -167,6 +167,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/dot_f64.rs`: sum of squares of 0..4095 in double precision via `cvt.rn.f64.u32` + `mul.f64` + `atom.global.add.f64`. The result 22,898,104,320 = 4095*4096*8191/6 is an integer < 2^53, so the f64 accumulation is exact and order-independent; bit-exact vs a u64 CPU reference. Result **EXACT** (gpu=22898104320 ref=22898104320).
 - Suite: 33 programs, ALL TESTS PASS. shellcheck clean. README updated (33 programs). COMPLETE-DOSSIER.md regenerated (202,439 bytes, 63 sections).
 
+### Round 12 (2026-12-11): matmul_f64 + bitonic_f64
+
+- Added `src/matmul_f64.rs`: 64x64x64 double-precision matrix multiply C = A*B (row-major), one thread per output element, K loop with `mul.f64` + `add.f64` (fma.rn.f64 is rejected by the driver, 218). The accumulator is zeroed with `cvt.rn.f64.u32` because `mov.f64` with an immediate is also rejected (218). Values are small integers (0..15): products <= 225 and sums <= 14400 are exact in f64, so the result is bit-exact vs a u64 CPU reference. Result **EXACT** (C[0]=1440, C[4095]=2880).
+- Added `src/bitonic_f64.rs`: bitonic sort of 256 double-precision values in a single block (256 threads), mirroring the proven integer bitonic.rs structure. min.f64/max.f64 were NOT in the validated f64 instruction set (round 11 bisection), so `setp.lt.f64` + `selp.f64` form and order each compare-swap pair by sort direction ((i&k)==0 ascending); `bar.sync` separates the read phase from the write phase of every step (the round-6 race fix). Values are integers 0..255 cast to f64 (exactly representable). Result **EXACT** (data[0]=0, data[255]=255).
+- Both programs were written using ONLY instructions validated by the round-11 per-instruction module-load bisection, so they compiled and ran EXACT on the first attempt with no debug cycles.
+- Suite: 35 programs, ALL TESTS PASS. shellcheck clean. README updated (35 programs). COMPLETE-DOSSIER.md regenerated (216,734 bytes, 65 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

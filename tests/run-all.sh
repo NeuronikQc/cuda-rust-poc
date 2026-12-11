@@ -58,6 +58,8 @@ expect dot_f32     "Dot_f32 check: EXACT"
 expect bitonic_f32 "Bitonic_f32 check: EXACT"
 expect hist_f32   "Hist_f32 check: EXACT"
 expect dot_f64    "Dot_f64 check: EXACT"
+expect matmul_f64 "Matmul_f64 check: EXACT"
+expect bitonic_f64 "Bitonic_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

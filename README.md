@@ -44,6 +44,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/bitonic_f32.rs`](src/bitonic_f32.rs) | Bitonic sort of 1024 floats in one block (`min.f32`/`max.f32`/`selp.f32`, `bar.sync` read/write phases) | **EXACT** |
 | [`src/hist_f32.rs`](src/hist_f32.rs) | Atomic float histogram: 65536 values into 256 float bins (`atom.global.add.f32`, exact counts < 2²⁴) | **EXACT** |
 | [`src/dot_f64.rs`](src/dot_f64.rs) | Sum of squares 0..4095 in f64 (`cvt.rn.f64.u32` + `mul.f64` + `atom.global.add.f64`, exact integer < 2⁵³) | **EXACT** |
+| [`src/matmul_f64.rs`](src/matmul_f64.rs) | 64×64×64 double-precision matrix multiply C=A·B (`mul.f64`+`add.f64` K loop, `cvt.rn.f64.u32` zero-init, small integers → bit-exact) | **EXACT** (bit-exact) |
+| [`src/bitonic_f64.rs`](src/bitonic_f64.rs) | Bitonic sort of 256 f64 values in one block (`setp.lt.f64`+`selp.f64`, `bar.sync` read/write phases) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -101,7 +103,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 33 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 35 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
