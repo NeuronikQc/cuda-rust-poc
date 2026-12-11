@@ -78,6 +78,8 @@ expect hist_f64      "Hist_f64 check: EXACT"
 expect topk_f64      "Topk_f64 check: EXACT"
 expect reduce2level_f64 "Reduce2level_f64 check: EXACT"
 expect bitonic_f64_512 "Bitonic_f64_512 check: EXACT"
+expect transpose_f64_padded "Transpose_f64_padded check: EXACT"
+expect reduce_f64_minmax "Reduce_f64_minmax check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

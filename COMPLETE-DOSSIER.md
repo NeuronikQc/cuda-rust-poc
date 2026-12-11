@@ -72,6 +72,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/topk_f64.rs`](src/topk_f64.rs) | Top-K=16 selection from 4096 distinct f64 values (count-greater + compact kernels, `setp.lt.f64`, exact) | **EXACT** |
 | [`src/reduce2level_f64.rs`](src/reduce2level_f64.rs) | Two-level f64 reduction: 65536 elements → 256 partial sums via `atom.global.add.f64`, host sums partials (exact < 2⁵³) | **EXACT** |
 | [`src/bitonic_f64_512.rs`](src/bitonic_f64_512.rs) | Bitonic sort of 512 f64 elements (dynamic k/j loop, `setp.lt.f64`+`selp.f64`, `bar.sync`, exact) | **EXACT** |
+| [`src/transpose_f64_padded.rs`](src/transpose_f64_padded.rs) | Transpose 256×256 f64 matrix with row stride 272 padding (bank-conflict avoidance, integer → exact) | **EXACT** |
+| [`src/reduce_f64_minmax.rs`](src/reduce_f64_minmax.rs) | Min/max of 65536 f64 integers (per-block min/max + single-thread final reduce, `setp.lt.f64`+`selp.f64`, exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -129,7 +131,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 53 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 55 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
@@ -518,6 +520,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/hist_f64.rs`: 1D histogram of 65536 elements (values 0..255) into 256 bins counted with `atom.global.add.f64`. Bin = in[i] (already 0..255). Every bin count is an exact integer < 2^24, so the f64 accumulation is exact and order-independent; bit-exact vs a CPU reference count. Bins zeroed host-side (cuMemsetD8 returns 201 on GB10). Result **EXACT** (sum=65536, expected=65536). No bugs.
 - Added `src/topk_f64.rs`: top-K selection of the K=16 largest values from 4096 distinct elements (0..4095) in double precision. Two kernels: count_greater_f64 counts, for each element i, the number of elements strictly greater (cnt[i]) via a per-thread O(n) loop using `setp.lt.f64` (validated; `setp.gt.f64` is NOT validated -> driver rejects with 218) and predicated branches instead of predicated `add.u32` (only `@p mov`/`@p bra` are validated). compact_topk_f64 computes slot = #{j < i : cnt[j] < k} and stores out[slot] = in[i] when cnt[i] < k. Values are distinct integers -> exact, bit-exact vs a CPU reference. Result **EXACT** (top[0]=4080, top[15]=4095). Three bugs caught by the EXACT checks: (1) the first PTX used `setp.gt.f64` (unvalidated) and a predicated `add.u32` -> cuModuleLoadData 218; (2) kernel 1 counted smaller elements instead of greater (`setp.lt.f64 %p2, %fd2, %fd1` instead of `%fd1, %fd2`) -> selected the smallest values; (3) after the slot loop, %d4 pointed to cnt[i-1] instead of cnt[i], so the store condition read the wrong count (out[0] stayed 0) -> fixed by recomputing the address with fresh registers.
 - Suite: 51 programs, ALL TESTS PASS. shellcheck clean. README updated (51 programs). COMPLETE-DOSSIER.md regenerated (337,160 bytes, 81 sections).
+
+### Round 22 (2026-12-11): reduce2level_f64 + bitonic_f64_512
+
+- Added `src/reduce2level_f64.rs`: two-level reduction in double precision: 65536 elements (values 0..255) reduced to 256 partial sums via `atom.global.add.f64` (one atomic add per element into `partials[i % 256]`), then the host sums the 256 partials. Total sum <= 65536*255 = 16,711,680 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (gpu=8355840, ref=8355840). One bug caught: the atomic add used the constant 1.0 instead of the loaded element value, so it counted elements (65536) instead of summing values — fixed by adding `%fd1` (the loaded value) instead of `%fd2` (1.0).
+- Added `src/bitonic_f64_512.rs`: bitonic sort of 512 f64 elements (values 0..511) in a single block of 512 threads. Mirrors the proven `bitonic.rs` structure: dynamic k/j loop, partner `i^j = i + j - 2*(i&j)`, read `data[i]`/`data[i^j]`, direction-select, write to `min_idx`/`max_idx`. For f64: 8-byte strides, `ld/st.global.f64`, and `setp.lt.f64` + `selp.f64` replace `min.s32`/`max.s32` (`min.f64`/`max.f64` are NOT in the validated set). `bar.sync` between the read phase and the write phase of every step. Values 0..511 -> exact, bit-exact vs a sorted reference. Result **EXACT** (data[0]=0, data[511]=511). Two bugs caught: (1) the data pointer `%d0` was never loaded and the partner formula was wrong -> cuCtxSynchronize 716; (2) `.reg .u32 %r<16>` was declared but `%r17` was used (out of range) -> cuModuleLoadData 218, fixed by declaring `%r<24>`.
+- Suite: 53 programs, ALL TESTS PASS. shellcheck clean. README updated (53 programs). COMPLETE-DOSSIER.md regenerated (348,856 bytes, 83 sections).
 
 ## Next step (if resumed)
 
@@ -4138,7 +4146,180 @@ fn main() {
 
 ---
 
-## 5.49 SOURCE: src/bandwidth.rs
+## 5.49 SOURCE: src/transpose_f64_padded.rs
+
+```rust
+// Transpose a 256x256 f64 matrix with row padding. Input is stored with a
+// row stride of 272 (256 + 16 padding) to avoid bank conflicts; output is a
+// contiguous 256x256 matrix. out[r*256+c] = in[c*272+r]. Integer values ->
+// exact, bit-exact vs a CPU reference. Uses only validated instructions
+// (ld/st.global.f64, div.u32, mul.lo.u32, add.u32, setp, bra).
+use std::ffi::{c_char, c_int, c_uint, c_void, CString};
+use std::ptr;
+type CUresult = c_int;
+type CUmodule = *mut c_void;
+type CUfunction = *mut c_void;
+# [link(name = "cuda")]
+extern "C" {
+    fn cuInit(f: c_uint) -> CUresult;
+    fn cuDevicePrimaryCtxRetain(c: *mut *mut c_void, dev: c_int) -> CUresult;
+    fn cuCtxSetCurrent(c: *mut c_void) -> CUresult;
+    fn cuModuleLoadData(m: *mut CUmodule, img: *const c_void) -> CUresult;
+    fn cuModuleGetFunction(f: *mut CUfunction, m: CUmodule, n: *const c_char) -> CUresult;
+    fn cuMemAllocManaged(p: *mut *mut c_void, b: usize, f: c_uint) -> CUresult;
+    fn cuLaunchKernel(f: CUfunction, gx: c_uint, gy: c_uint, gz: c_uint, bx: c_uint, by: c_uint, bz: c_uint, sb: c_uint, s: *mut c_void, p: *mut *mut c_void, e: *mut *mut c_void) -> CUresult;
+    fn cuCtxSynchronize() -> CUresult;
+}
+const PTX: &str = ".version 8.0\n.target sm_75\n.address_size 64\n.visible .entry transpose_f64_padded(.param .u64 in, .param .u64 out, .param .u32 n, .param .u32 stride)\n{\n.reg .u32 %r<16>;\n.reg .u64 %d<12>;\n.reg .f64 %fd<4>;\n.reg .pred %p<4>;\nmov.u32 %r1, %ctaid.x;\nmov.u32 %r2, %ntid.x;\nmul.lo.u32 %r1, %r1, %r2;\nmov.u32 %r3, %tid.x;\nadd.u32 %r1, %r1, %r3;\nld.param.u32 %r4, [n];\nmul.lo.u32 %r5, %r4, %r4;\nsetp.ge.u32 %p1, %r1, %r5;\n@%p1 bra END;\nld.param.u32 %r6, [stride];\ndiv.u32 %r7, %r1, %r4;\nmul.lo.u32 %r8, %r7, %r4;\nsub.u32 %r9, %r1, %r8;\nld.param.u64 %d1, [in];\nld.param.u64 %d2, [out];\nmul.lo.u32 %r10, %r9, %r6;\nadd.u32 %r11, %r10, %r7;\nmul.wide.u32 %d3, %r11, 8;\nadd.u64 %d4, %d1, %d3;\nld.global.f64 %fd1, [%d4];\nmul.wide.u32 %d5, %r1, 8;\nadd.u64 %d6, %d2, %d5;\nst.global.f64 [%d6], %fd1;\nEND:\nret;\n}";
+fn main() {
+    unsafe {
+        cuInit(0);
+        let mut ctx: *mut c_void = ptr::null_mut();
+        cuDevicePrimaryCtxRetain(&mut ctx, 0);
+        cuCtxSetCurrent(ctx);
+        let ptx = CString::new(PTX).unwrap();
+        let mut m: CUmodule = ptr::null_mut();
+        println!("cuModuleLoadData: {}", cuModuleLoadData(&mut m, ptx.as_ptr() as *const c_void));
+        let n = CString::new("transpose_f64_padded").unwrap();
+        let mut f: CUfunction = ptr::null_mut();
+        println!("cuModuleGetFunction: {}", cuModuleGetFunction(&mut f, m, n.as_ptr()));
+        let n: u32 = 256;
+        let stride: u32 = 272;
+        let in_size: usize = (stride * n) as usize;
+        let out_size: usize = (n * n) as usize;
+        let mut hin: *mut c_void = ptr::null_mut();
+        let mut hout: *mut c_void = ptr::null_mut();
+        println!("AllocManaged: {} {}", cuMemAllocManaged(&mut hin, in_size * 8, 1), cuMemAllocManaged(&mut hout, out_size * 8, 1));
+        let input = std::slice::from_raw_parts_mut(hin as *mut f64, in_size);
+        let output = std::slice::from_raw_parts_mut(hout as *mut f64, out_size);
+        for r in 0..n as usize {
+            for c in 0..n as usize {
+                input[r * stride as usize + c] = ((((r * 256 + c) as u32) * 37 + 11) % 256) as f64;
+            }
+        }
+        let mut pin: *mut c_void = hin;
+        let mut pout: *mut c_void = hout;
+        let mut pn: c_uint = n;
+        let mut pstride: c_uint = stride;
+        let mut params: [*mut c_void; 4] = [&mut pin as *mut *mut c_void as *mut c_void, &mut pout as *mut *mut c_void as *mut c_void, &mut pn as *mut c_uint as *mut c_void, &mut pstride as *mut c_uint as *mut c_void];
+        let threads: c_uint = 256;
+        let blocks: c_uint = out_size as c_uint / threads;
+        println!("cuLaunchKernel: {}", cuLaunchKernel(f, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params.as_mut_ptr(), ptr::null_mut()));
+        println!("cuCtxSynchronize: {}", cuCtxSynchronize());
+        // CPU reference: out[r*256+c] = in[c*272+r].
+        let mut ok = true;
+        let mut first_bad: isize = -1;
+        let mut expected_val: f64 = 0.0;
+        for r in 0..n as usize {
+            for c in 0..n as usize {
+                let exp = input[c * stride as usize + r];
+                let idx = r * n as usize + c;
+                if output[idx] != exp { if first_bad < 0 { first_bad = idx as isize; expected_val = exp; } ok = false; }
+            }
+        }
+        if first_bad >= 0 { println!("bad index {}: got {} expected {}", first_bad, output[first_bad as usize], expected_val); }
+        println!("Transpose_f64_padded check: {} (out[0]={} out[65535]={})", if ok { "EXACT" } else { "MISMATCH" }, output[0], output[out_size - 1]);
+    }
+}
+```
+
+---
+
+## 5.50 SOURCE: src/reduce_f64_minmax.rs
+
+```rust
+// Min and max of 65536 integers (values 0..255) in double precision. Two
+// kernels: kernel 1 computes per-block min/max into block_min[b] /
+// block_max[b] (one thread per block, O(per_block) loop); kernel 2 reduces
+// the 256 block minima to a single min and the block maxima to a single max
+// via a single thread looping with setp.lt.f64 + selp.f64 (atom.global.min/max.f64
+// are NOT validated). Values are integers -> exact, bit-exact vs a CPU
+// reference. Accumulators initialized via cvt.rn.f64.u32 from an explicitly
+// zeroed/one register (PTX .reg is NOT zero-initialized).
+use std::ffi::{c_char, c_int, c_uint, c_void, CString};
+use std::ptr;
+type CUresult = c_int;
+type CUmodule = *mut c_void;
+type CUfunction = *mut c_void;
+# [link(name = "cuda")]
+extern "C" {
+    fn cuInit(f: c_uint) -> CUresult;
+    fn cuDevicePrimaryCtxRetain(c: *mut *mut c_void, dev: c_int) -> CUresult;
+    fn cuCtxSetCurrent(c: *mut c_void) -> CUresult;
+    fn cuModuleLoadData(m: *mut CUmodule, img: *const c_void) -> CUresult;
+    fn cuModuleGetFunction(f: *mut CUfunction, m: CUmodule, n: *const c_char) -> CUresult;
+    fn cuMemAllocManaged(p: *mut *mut c_void, b: usize, f: c_uint) -> CUresult;
+    fn cuLaunchKernel(f: CUfunction, gx: c_uint, gy: c_uint, gz: c_uint, bx: c_uint, by: c_uint, bz: c_uint, sb: c_uint, s: *mut c_void, p: *mut *mut c_void, e: *mut *mut c_void) -> CUresult;
+    fn cuCtxSynchronize() -> CUresult;
+}
+const PTX1: &str = ".version 8.0\n.target sm_75\n.address_size 64\n.visible .entry block_minmax_f64(.param .u64 in, .param .u64 bmin, .param .u64 bmax, .param .u32 per_block)\n{\n.reg .u32 %r<16>;\n.reg .u64 %d<12>;\n.reg .f64 %fd<8>;\n.reg .pred %p<4>;\nmov.u32 %r1, %ctaid.x;\nld.param.u64 %d1, [in];\nld.param.u64 %d2, [bmin];\nld.param.u64 %d3, [bmax];\nld.param.u32 %r2, [per_block];\nmul.lo.u32 %r3, %r1, %r2;\nmul.wide.u32 %d4, %r3, 8;\nadd.u64 %d5, %d1, %d4;\nld.global.f64 %fd1, [%d5];\nmov.f64 %fd2, %fd1;\nmov.u32 %r6, 0;\nLOOP:\nsetp.ge.u32 %p1, %r6, %r2;\n@%p1 bra STORE;\nmul.lo.u32 %r7, %r1, %r2;\nadd.u32 %r8, %r7, %r6;\nmul.wide.u32 %d6, %r8, 8;\nadd.u64 %d7, %d1, %d6;\nld.global.f64 %fd4, [%d7];\nsetp.lt.f64 %p2, %fd4, %fd1;\n@%p2 bra UMIN;\nbra UMAXCHECK;\nUMIN:\nmov.f64 %fd1, %fd4;\nbra UMAXCHECK;\nUMAXCHECK:\nsetp.lt.f64 %p3, %fd2, %fd4;\n@%p3 bra UMAX;\nbra NEXT;\nUMAX:\nmov.f64 %fd2, %fd4;\nNEXT:\nadd.u32 %r6, %r6, 1;\nbra LOOP;\nSTORE:\nmul.wide.u32 %d8, %r1, 8;\nadd.u64 %d9, %d2, %d8;\nst.global.f64 [%d9], %fd1;\nmul.wide.u32 %d10, %r1, 8;\nadd.u64 %d11, %d3, %d10;\nst.global.f64 [%d11], %fd2;\nret;\n}";
+const PTX2: &str = ".version 8.0\n.target sm_75\n.address_size 64\n.visible .entry reduce_minmax_f64(.param .u64 bmin, .param .u64 bmax, .param .u64 out_min, .param .u64 out_max, .param .u32 count)\n{\n.reg .u32 %r<8>;\n.reg .u64 %d<8>;\n.reg .f64 %fd<8>;\n.reg .pred %p<4>;\nld.param.u64 %d1, [bmin];\nld.param.u64 %d2, [bmax];\nld.param.u32 %r1, [count];\nmov.u32 %r2, 0;\ncvt.rn.f64.u32 %fd1, %r2;\ncvt.rn.f64.u32 %fd2, %r2;\nmov.u32 %r3, 0;\nLOOP:\nsetp.ge.u32 %p1, %r3, %r1;\n@%p1 bra STORE;\nmul.wide.u32 %d3, %r3, 8;\nadd.u64 %d4, %d1, %d3;\nld.global.f64 %fd3, [%d4];\nsetp.lt.f64 %p2, %fd3, %fd1;\n@%p2 bra UMIN;\nbra UMAXCHECK;\nUMIN:\nmov.f64 %fd1, %fd3;\nbra UMAXCHECK;\nUMAXCHECK:\nadd.u64 %d5, %d2, %d3;\nld.global.f64 %fd4, [%d5];\nsetp.lt.f64 %p3, %fd2, %fd4;\n@%p3 bra UMAX;\nbra NEXT;\nUMAX:\nmov.f64 %fd2, %fd4;\nNEXT:\nadd.u32 %r3, %r3, 1;\nbra LOOP;\nSTORE:\nld.param.u64 %d6, [out_min];\nld.param.u64 %d7, [out_max];\nst.global.f64 [%d6], %fd1;\nst.global.f64 [%d7], %fd2;\nret;\n}";
+fn main() {
+    unsafe {
+        cuInit(0);
+        let mut ctx: *mut c_void = ptr::null_mut();
+        cuDevicePrimaryCtxRetain(&mut ctx, 0);
+        cuCtxSetCurrent(ctx);
+        let mut f1: CUfunction = ptr::null_mut();
+        let mut f2: CUfunction = ptr::null_mut();
+        let ptx1 = CString::new(PTX1).unwrap();
+        let mut m1: CUmodule = ptr::null_mut();
+        println!("cuModuleLoadData k1: {}", cuModuleLoadData(&mut m1, ptx1.as_ptr() as *const c_void));
+        let n1 = CString::new("block_minmax_f64").unwrap();
+        println!("cuModuleGetFunction k1: {}", cuModuleGetFunction(&mut f1, m1, n1.as_ptr()));
+        let ptx2 = CString::new(PTX2).unwrap();
+        let mut m2: CUmodule = ptr::null_mut();
+        println!("cuModuleLoadData k2: {}", cuModuleLoadData(&mut m2, ptx2.as_ptr() as *const c_void));
+        let n2 = CString::new("reduce_minmax_f64").unwrap();
+        println!("cuModuleGetFunction k2: {}", cuModuleGetFunction(&mut f2, m2, n2.as_ptr()));
+        let n: u32 = 65536;
+        let nblocks: u32 = 256;
+        let per_block: u32 = n / nblocks;
+        let mut hin: *mut c_void = ptr::null_mut();
+        let mut hbmin: *mut c_void = ptr::null_mut();
+        let mut hbmax: *mut c_void = ptr::null_mut();
+        let mut hmin: *mut c_void = ptr::null_mut();
+        let mut hmax: *mut c_void = ptr::null_mut();
+        println!("AllocManaged: {} {} {} {}", cuMemAllocManaged(&mut hin, (n as usize) * 8, 1), cuMemAllocManaged(&mut hbmin, (nblocks as usize) * 8, 1), cuMemAllocManaged(&mut hbmax, (nblocks as usize) * 8, 1), cuMemAllocManaged(&mut hmin, 8, 1));
+        let input = std::slice::from_raw_parts_mut(hin as *mut f64, n as usize);
+        let bmin = std::slice::from_raw_parts_mut(hbmin as *mut f64, nblocks as usize);
+        let bmax = std::slice::from_raw_parts_mut(hbmax as *mut f64, nblocks as usize);
+        let gmin = std::slice::from_raw_parts_mut(hmin as *mut f64, 1);
+        let mut hmax2: *mut c_void = ptr::null_mut();
+        println!("AllocManaged2: {}", cuMemAllocManaged(&mut hmax2, 8, 1));
+        let gmax = std::slice::from_raw_parts_mut(hmax2 as *mut f64, 1);
+        for i in 0..n as usize { input[i] = (((i as u32) * 37 + 11) % 256) as f64; }
+        for v in bmin.iter_mut() { *v = 0.0; }
+        for v in bmax.iter_mut() { *v = 0.0; }
+        let mut pin: *mut c_void = hin;
+        let mut ppb: c_uint = per_block;
+        let mut params1: [*mut c_void; 4] = [&mut pin as *mut *mut c_void as *mut c_void, &mut hbmin as *mut *mut c_void as *mut c_void, &mut hbmax as *mut *mut c_void as *mut c_void, &mut ppb as *mut c_uint as *mut c_void];
+        println!("cuLaunchKernel k1: {}", cuLaunchKernel(f1, nblocks, 1, 1, 1, 1, 1, 0, ptr::null_mut(), params1.as_mut_ptr(), ptr::null_mut()));
+        println!("cuCtxSynchronize k1: {}", cuCtxSynchronize());
+        let mut pmin: *mut c_void = hmin;
+        let mut pmax: *mut c_void = hmax2;
+        let mut pcount: c_uint = nblocks;
+        let mut params2: [*mut c_void; 5] = [&mut hbmin as *mut *mut c_void as *mut c_void, &mut hbmax as *mut *mut c_void as *mut c_void, &mut pmin as *mut *mut c_void as *mut c_void, &mut pmax as *mut *mut c_void as *mut c_void, &mut pcount as *mut c_uint as *mut c_void];
+        println!("cuLaunchKernel k2: {}", cuLaunchKernel(f2, 1, 1, 1, 1, 1, 1, 0, ptr::null_mut(), params2.as_mut_ptr(), ptr::null_mut()));
+        println!("cuCtxSynchronize k2: {}", cuCtxSynchronize());
+        // CPU reference: min and max of all elements.
+        let mut ref_min: u64 = u64::MAX;
+        let mut ref_max: u64 = 0;
+        for i in 0..n as usize {
+            let v = input[i] as u64;
+            if v < ref_min { ref_min = v; }
+            if v > ref_max { ref_max = v; }
+        }
+        let gpu_min = gmin[0] as u64;
+        let gpu_max = gmax[0] as u64;
+        println!("Reduce_f64_minmax check: {} (min gpu={} ref={} max gpu={} ref={})", if gpu_min == ref_min && gpu_max == ref_max { "EXACT" } else { "MISMATCH" }, gpu_min, ref_min, gpu_max, ref_max);
+    }
+}
+```
+
+---
+
+## 5.51 SOURCE: src/bandwidth.rs
 
 ```rust
 // Bandwidth probe: copy kernel (dst[i] = src[i]) over 64 MB, unified memory.
@@ -4213,7 +4394,7 @@ fn main() {
 
 ---
 
-## 5.50 SOURCE: src/device_info.rs
+## 5.52 SOURCE: src/device_info.rs
 
 ```rust
 // Device information via cuDeviceGetAttribute.
@@ -4292,7 +4473,7 @@ fn main() {
 
 ---
 
-## 5.51 SOURCE: src/memtest.rs
+## 5.53 SOURCE: src/memtest.rs
 
 ```rust
 use std::ffi::{c_int, c_uint, c_void};
@@ -4334,7 +4515,7 @@ fn main() {
 
 ---
 
-## 5.52 SOURCE: src/zerocopy.rs
+## 5.54 SOURCE: src/zerocopy.rs
 
 ```rust
 // Zero-copy attempt: cuMemHostAlloc host pointers passed directly to the kernel.
@@ -4394,7 +4575,7 @@ fn main() {
 
 ---
 
-## 5.53 SOURCE: src/diag.rs
+## 5.55 SOURCE: src/diag.rs
 
 ```rust
 // CUDA context diagnostic on GB10.
@@ -4440,11 +4621,11 @@ fn main() {
 
 ---
 
-## 6. VERIFICATION RESULTS (2026-12-11, full output, 53 programs)
+## 6. VERIFICATION RESULTS (2026-12-11, full output, 55 programs)
 
 ```
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T20:31:56Z
+Date: 2026-12-11T20:36:34Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -4994,6 +5175,27 @@ rustc -O src/prefix_f32.rs -> bin/prefix_f32
 rustc -O src/prefix_f64_multiblock.rs -> bin/prefix_f64_multiblock
 rustc -O src/reduce2level_f64.rs -> bin/reduce2level_f64
 rustc -O src/reduce2level.rs -> bin/reduce2level
+rustc -O src/reduce_f64_minmax.rs -> bin/reduce_f64_minmax
+warning: variable does not need to be mutable
+  --> src/reduce_f64_minmax.rs:52:13
+   |
+52 |         let mut hmax: *mut c_void = ptr::null_mut();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `hmax`
+  --> src/reduce_f64_minmax.rs:52:13
+   |
+52 |         let mut hmax: *mut c_void = ptr::null_mut();
+   |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_hmax`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 2 warnings emitted
+
 rustc -O src/reduce_f64.rs -> bin/reduce_f64
 rustc -O src/reduction.rs -> bin/reduction
 rustc -O src/saxpy.rs -> bin/saxpy
@@ -5066,11 +5268,12 @@ warning: value assigned to `pm` is never read
 
 warning: 1 warning emitted
 
+rustc -O src/transpose_f64_padded.rs -> bin/transpose_f64_padded
 rustc -O src/transpose_f64.rs -> bin/transpose_f64
 rustc -O src/transpose.rs -> bin/transpose
 rustc -O src/verify.rs -> bin/verify
 rustc -O src/zerocopy.rs -> bin/zerocopy
-OK: 54 binaries in bin/
+OK: 56 binaries in bin/
 --- managed (exit 0, attempt 1) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
@@ -5080,16 +5283,16 @@ sample c[17]=51 c[100]=300
 OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
 --- verify (exit 0, attempt 1) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 0.091 ms
+JIT time: 0.232 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=0.026 ms/launch
+Steady: launch=0 sync=0 time=0.025 ms/launch
 OK: 'Exact result: YES' found in verify
 --- bench (exit 0, attempt 1) ---
-JIT first launch: 3.659 ms
-Steady-state (10 launches): 0.024 ms/launch
+JIT first launch: 1.858 ms
+Steady-state (10 launches): 0.042 ms/launch
 Exact result: YES
-Effective throughput: 529387.8 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 297257.6 GB/s (traffic 12.58 MB/launch)
 OK: 'Exact result: YES' found in bench
 --- saxpy (exit 0, attempt 1) ---
 AllocManaged a: 0
@@ -5135,9 +5338,9 @@ Sum of squares: 93822844764160 expected 93822844764160 OK
 OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
 --- bandwidth (exit 0, attempt 1) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 0.913 ms
-Steady-state (5 launches): 0.889 ms/launch
-Effective bandwidth: 140.6 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 0.939 ms
+Steady-state (5 launches): 0.915 ms/launch
+Effective bandwidth: 136.6 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 OK: 'Copy verified: YES' found in bandwidth
 --- scan (exit 0, attempt 1) ---
@@ -5398,22 +5601,36 @@ cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Bitonic_f64_512 check: EXACT (data[0]=0 data[511]=511)
 OK: 'Bitonic_f64_512 check: EXACT' found in bitonic_f64_512
+--- transpose_f64_padded (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Transpose_f64_padded check: EXACT (out[0]=11 out[65535]=230)
+OK: 'Transpose_f64_padded check: EXACT' found in transpose_f64_padded
+--- reduce_f64_minmax (exit 0, attempt 1) ---
+cuLaunchKernel k1: 0
+cuCtxSynchronize k1: 0
+cuLaunchKernel k2: 0
+cuCtxSynchronize k2: 0
+Reduce_f64_minmax check: EXACT (min gpu=0 ref=0 max gpu=255 ref=255)
+OK: 'Reduce_f64_minmax check: EXACT' found in reduce_f64_minmax
 --- softmax (exit 0, attempt 1) ---
 launch exp: 0
 sync exp: 0
 launch div: 0
 sync div: 0
-Softmax check: OK (max relative error 1.38e-6, tolerance 1e-4)
+Softmax check: OK (max relative error 1.50e-6, tolerance 1e-4)
 OK: 'Softmax check: OK' found in softmax
 --- diag (exit 0, attempt 1) ---
-cuDevicePrimaryCtxRetain: 0 ctx=0xbb2e72b54400
+cuDevicePrimaryCtxRetain: 0 ctx=0xc4abdb52c400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xbb2e72b54400
+cuCtxGetCurrent: 0 cur=0xc4abdb52c400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 OK: 'cuInit: 0' found in diag
 --- memtest (exit 0, attempt 1) ---
-cuMemAllocManaged: 0 p=0xfd3380000000
+cuMemAllocManaged: 0 p=0xe7a280000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000
@@ -5573,6 +5790,8 @@ expect hist_f64      "Hist_f64 check: EXACT"
 expect topk_f64      "Topk_f64 check: EXACT"
 expect reduce2level_f64 "Reduce2level_f64 check: EXACT"
 expect bitonic_f64_512 "Bitonic_f64_512 check: EXACT"
+expect transpose_f64_padded "Transpose_f64_padded check: EXACT"
+expect reduce_f64_minmax "Reduce_f64_minmax check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
