@@ -90,6 +90,8 @@ expect reduce_u64      "Reduce_u64 check: EXACT"
 expect matvec_f32      "Matvec_f32 check: EXACT"
 expect reduce_u64_minmax "Reduce_u64_minmax check: EXACT"
 expect bitops_b32      "Bitops_b32 check: EXACT"
+expect scan_u64        "Scan_u64 check: EXACT"
+expect popc_b32        "Popc_b32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

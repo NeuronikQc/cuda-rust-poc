@@ -75,7 +75,9 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/reduce_u64.rs`](src/reduce_u64.rs) | Sum of 65536 u64 integers via `atom.global.add.u64` (`ld.global.u64` + u64 source, exact < 2⁶⁴) | **EXACT** |
 | [`src/matvec_f32.rs`](src/matvec_f32.rs) | Matrix-vector product `y = A·x`, A 128×128, integer-valued in f32 (`mul.f32`+`add.f32`, one thread per row, exact < 2²⁴) | **EXACT** |
 | [`src/reduce_u64_minmax.rs`](src/reduce_u64_minmax.rs) | Min/max of 65536 u64 integers (per-block min/max + single-thread final reduce, `setp.lt.u64`+`mov.u64`+`st.global.u64`, exact) | **EXACT** |
-| [`src/bitops_b32.rs`](src/bitops_b32.rs) | Integer bit manipulation `y = (~(x^(x<<3)) & 0xFFFF) | (x>>2)` via `xor.b32`/`or.b32`/`not.b32`/`shl.b32`/`and.b32`/`shr.u32`, bit-exact) | **EXACT** |
+| [`src/bitops_b32.rs`](src/bitops_b32.rs) | Integer bit manipulation `y = (~(x^(x<<3)) & 0xFFFF) | (x>>2)` via `xor.b32`/`or.b32`/`not.b32`/`shl.b32`/`and.b32`/`shr.u32`, bit-exact | **EXACT** |
+| [`src/scan_u64.rs`](src/scan_u64.rs) | Inclusive prefix sum of 1024 u64 integers, Hillis-Steele scan (10 steps, `add.u64`+`ld/st.global.u64`+`bar.sync`, ping-pong bufA/bufB, exact) | **EXACT** |
+| [`src/popc_b32.rs`](src/popc_b32.rs) | Population count of 65536 integers via `popc.b32` (varied bit patterns via hash multiplier, bit-exact vs `count_ones()`) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -133,7 +135,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 65 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 67 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

@@ -1,5 +1,5 @@
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T21:09:17Z
+Date: 2026-12-11T21:13:26Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -666,6 +666,7 @@ warning: function `cuPointerSetAttribute` is never used
 warning: 1 warning emitted
 
 rustc -O src/poly_f64.rs -> bin/poly_f64
+rustc -O src/popc_b32.rs -> bin/popc_b32
 rustc -O src/prefix_f32.rs -> bin/prefix_f32
 rustc -O src/prefix_f64_bar.rs -> bin/prefix_f64_bar
 warning: variable `hbufA` should have a snake case name
@@ -811,6 +812,60 @@ warning: 6 warnings emitted
 
 rustc -O src/scan_f64.rs -> bin/scan_f64
 rustc -O src/scan.rs -> bin/scan
+rustc -O src/scan_u64.rs -> bin/scan_u64
+warning: unnecessary parentheses around assigned value
+  --> src/scan_u64.rs:47:45
+   |
+47 |         for i in 0..n as usize { input[i] = (((i as u64) * 37 + 11) % 256); }
+   |                                             ^                            ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+47 -         for i in 0..n as usize { input[i] = (((i as u64) * 37 + 11) % 256); }
+47 +         for i in 0..n as usize { input[i] = ((i as u64) * 37 + 11) % 256; }
+   |
+
+warning: variable `hbufA` should have a snake case name
+  --> src/scan_u64.rs:40:17
+   |
+40 |         let mut hbufA: *mut c_void = ptr::null_mut();
+   |                 ^^^^^ help: convert the identifier to snake case: `hbuf_a`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: variable `hbufB` should have a snake case name
+  --> src/scan_u64.rs:41:17
+   |
+41 |         let mut hbufB: *mut c_void = ptr::null_mut();
+   |                 ^^^^^ help: convert the identifier to snake case: `hbuf_b`
+
+warning: variable `bufA` should have a snake case name
+  --> src/scan_u64.rs:45:13
+   |
+45 |         let bufA = std::slice::from_raw_parts_mut(hbufA as *mut u64, n as usize);
+   |             ^^^^ help: convert the identifier to snake case: `buf_a`
+
+warning: variable `bufB` should have a snake case name
+  --> src/scan_u64.rs:46:13
+   |
+46 |         let bufB = std::slice::from_raw_parts_mut(hbufB as *mut u64, n as usize);
+   |             ^^^^ help: convert the identifier to snake case: `buf_b`
+
+warning: variable `pbufA` should have a snake case name
+  --> src/scan_u64.rs:53:17
+   |
+53 |         let mut pbufA: *mut c_void = hbufA;
+   |                 ^^^^^ help: convert the identifier to snake case: `pbuf_a`
+
+warning: variable `pbufB` should have a snake case name
+  --> src/scan_u64.rs:54:17
+   |
+54 |         let mut pbufB: *mut c_void = hbufB;
+   |                 ^^^^^ help: convert the identifier to snake case: `pbuf_b`
+
+warning: 7 warnings emitted
+
 rustc -O src/softmax.rs -> bin/softmax
 rustc -O src/strided_2d_copy.rs -> bin/strided_2d_copy
 rustc -O src/sum_squares.rs -> bin/sum_squares
@@ -842,7 +897,7 @@ rustc -O src/transpose_f64.rs -> bin/transpose_f64
 rustc -O src/transpose.rs -> bin/transpose
 rustc -O src/verify.rs -> bin/verify
 rustc -O src/zerocopy.rs -> bin/zerocopy
-OK: 66 binaries in bin/
+OK: 68 binaries in bin/
 --- managed (exit 0, attempt 1) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
@@ -852,16 +907,16 @@ sample c[17]=51 c[100]=300
 OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
 --- verify (exit 0, attempt 1) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 0.098 ms
+JIT time: 0.091 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
 Steady: launch=0 sync=0 time=0.038 ms/launch
 OK: 'Exact result: YES' found in verify
 --- bench (exit 0, attempt 1) ---
-JIT first launch: 2.662 ms
-Steady-state (10 launches): 0.042 ms/launch
+JIT first launch: 3.449 ms
+Steady-state (10 launches): 0.056 ms/launch
 Exact result: YES
-Effective throughput: 302252.0 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 223447.8 GB/s (traffic 12.58 MB/launch)
 OK: 'Exact result: YES' found in bench
 --- saxpy (exit 0, attempt 1) ---
 AllocManaged a: 0
@@ -907,9 +962,9 @@ Sum of squares: 93822844764160 expected 93822844764160 OK
 OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
 --- bandwidth (exit 0, attempt 1) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 0.939 ms
-Steady-state (5 launches): 0.865 ms/launch
-Effective bandwidth: 144.5 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 0.927 ms
+Steady-state (5 launches): 0.826 ms/launch
+Effective bandwidth: 151.4 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 OK: 'Copy verified: YES' found in bandwidth
 --- scan (exit 0, attempt 1) ---
@@ -1254,22 +1309,36 @@ cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Bitops_b32 check: EXACT (out[0]=65454 out[65535]=63545)
 OK: 'Bitops_b32 check: EXACT' found in bitops_b32
+--- scan_u64 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Scan_u64 check: EXACT (out[0]=11 out[1023]=130560)
+OK: 'Scan_u64 check: EXACT' found in scan_u64
+--- popc_b32 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Popc_b32 check: EXACT (out[0]=0 out[65535]=19)
+OK: 'Popc_b32 check: EXACT' found in popc_b32
 --- softmax (exit 0, attempt 1) ---
 launch exp: 0
 sync exp: 0
 launch div: 0
 sync div: 0
-Softmax check: OK (max relative error 1.58e-6, tolerance 1e-4)
+Softmax check: OK (max relative error 1.69e-6, tolerance 1e-4)
 OK: 'Softmax check: OK' found in softmax
 --- diag (exit 0, attempt 1) ---
-cuDevicePrimaryCtxRetain: 0 ctx=0xae430c6e7400
+cuDevicePrimaryCtxRetain: 0 ctx=0xaf834b007400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xae430c6e7400
+cuCtxGetCurrent: 0 cur=0xaf834b007400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 OK: 'cuInit: 0' found in diag
 --- memtest (exit 0, attempt 1) ---
-cuMemAllocManaged: 0 p=0xf6f6c0000000
+cuMemAllocManaged: 0 p=0xef2020000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000

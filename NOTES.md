@@ -269,6 +269,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/bitops_b32.rs`: integer bit manipulation. For 65536 integers, compute `y = (~(x ^ (x << 3)) & 0xFFFF) | (x >> 2)` using `xor.b32`, `shl.b32`, `not.b32`, `and.b32` (immediate), `shr.u32`, `or.b32`. Bit-exact vs a u32 CPU reference. Result **EXACT** (out[0]=65454, out[65535]=63545). No bugs: EXACT on the first attempt. This validated NEW instructions: `xor.b32`, `or.b32`, `not.b32`, `shl.b32`.
 - Suite: 65 programs, ALL TESTS PASS. shellcheck clean. README updated (65 programs). COMPLETE-DOSSIER.md regenerated (439,169 bytes, 95 sections).
 
+### Round 29 (2026-12-11): scan_u64 + popc_b32
+
+- Added `src/scan_u64.rs`: inclusive prefix sum of 1024 u64 integers, single block of 1024 threads, Hillis-Steele scan (10 steps, d=1..512) with ping-pong bufA/bufB and `bar.sync` between phases. Mirrors the proven `prefix_f64_bar` HS structure but in u64 (`add.u64` + `ld/st.global.u64`, all validated). Values are small integers so the prefix sum never overflows u64; bit-exact vs a u64 CPU reference. Result lands in bufA after 10 steps (odd number of swaps), then copied to out. Result **EXACT** (out[0]=11, out[1023]=130560 = 4*32640 as expected). No bugs: EXACT on the first attempt. This validated `add.u64` for DATA (not just pointers) in a scan combine.
+- Added `src/popc_b32.rs`: population count via `popc.b32`. For 65536 integers (varied bit patterns via a hash multiplier `i*2654435761 ^ i`), compute popcount(x) and compare vs a CPU reference (`x.count_ones()`). Bit-exact. Result **EXACT** (out[0]=0, out[65535]=19). No bugs: EXACT on the first attempt. This validated a NEW instruction: `popc.b32` (population count).
+- Suite: 67 programs, ALL TESTS PASS. shellcheck clean. README updated (67 programs). COMPLETE-DOSSIER.md regenerated (457,435 bytes, 97 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
