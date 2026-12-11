@@ -357,6 +357,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/min2_f64.rs`: min of two f64 arrays (a, b) -> out = min(a, b). `p = (a > b)`; `selp` returns first operand when p true: `selp(b, a, p) = (p ? b : a) = min`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=-121, out[65535]=82). No bugs: EXACT on the first attempt.
 - Suite: 93 programs, ALL TESTS PASS. shellcheck clean. README updated (93 programs). COMPLETE-DOSSIER.md regenerated (606,808 bytes, 123 sections).
 
+### Round 43 (2026-12-11): step_f64 + eq_f64
+
+- Added `src/step_f64.rs`: Heaviside step function of a f64 array. `out = (x >= 0) ? 1.0 : 0.0`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64(x,x)`. `p = (x >= 0)` via `setp.ge.f64`. `selp` returns first operand when p true: `selp(one, zero, p) = (p ? one : zero)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=0, out[65535]=1). No bugs: EXACT on the first attempt (the `selp` operand-order lesson from rounds 39-42 applied correctly).
+- Added `src/eq_f64.rs`: equality check of two f64 arrays (a, b) -> `out = (a == b) ? 1.0 : 0.0`. `p = (a == b)` via `setp.eq.f64`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64`. `selp` returns first operand when p true: `selp(one, zero, p) = (p ? one : zero)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=1, out[65535]=1). No bugs: EXACT on the first attempt.
+- Suite: 95 programs, ALL TESTS PASS. shellcheck clean. README updated (95 programs). COMPLETE-DOSSIER.md regenerated (617,523 bytes, 125 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
