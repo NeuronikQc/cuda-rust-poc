@@ -181,6 +181,14 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - One bug caught during development: the first draft of transpose_f64 used `%fd1` without declaring `.reg .f64 %fd<8>;` (cuModuleLoadData returned 218); caught by a PTX dump (python unicode_escape of the generated string) and fixed by adding the declaration. Lesson: always dump the generated PTX when a load fails unexpectedly.
 - Suite: 37 programs, ALL TESTS PASS. shellcheck clean. README updated (37 programs). COMPLETE-DOSSIER.md regenerated (227,190 bytes, 67 sections).
 
+### Round 14 (2026-12-11): scan_f64 + conv1d_f64, f64 instruction limits documented
+
+- Added `src/scan_f64.rs`: single-block double-precision prefix sum over 1024 elements. Each thread i loops over input[0..=i] and accumulates in f64 (per-thread O(n) loop; shfl.sync is 32-bit only and rejects .b64 registers). Values are integers 0..1023: the prefix sum max is 1023*1024/2 = 523,776 < 2^53, so the f64 accumulation is exact. Result **EXACT** (out[0]=0, out[1023]=523776).
+- Added `src/conv1d_f64.rs`: 1D convolution (stencil) of a 4096-element integer signal with kernel [1,2,3] in double precision, out[i] = in[i-1] + 2*in[i] + 3*in[i+1] with edge clamp. Integer values -> exact in f64 (max |out| = 1530 < 2^53). Result **EXACT** (out[0]=177, out[4095]=1343).
+- Documented two more f64 driver limits (by per-instruction module-load bisection): `cvt.rn.f64.f32` (f32->f64 conversion) is REJECTED (218), and f64 immediates (e.g. `mov.f64 0f...`, `mul.f64` with `0f...`) are REJECTED (218). Workarounds used: integer-valued f64 inputs (no f32->f64 conversion needed) and repeated addition instead of multiplication by an immediate (2*x = x+x, 3*x = (x+x)+x). `cvt.rn.f32.f64` and `div.full.f32` are accepted (0).
+- A first draft of softmax_f64 was started but abandoned: the ex2.approx.f32 path requires f32->f64 conversion (cvt.rn.f64.f32), which the driver rejects (218); replaced by conv1d_f64 which stays in f64 from integer inputs.
+- Suite: 39 programs, ALL TESTS PASS. shellcheck clean. README updated (39 programs). COMPLETE-DOSSIER.md regenerated (238,586 bytes, 69 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

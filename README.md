@@ -48,6 +48,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/bitonic_f64.rs`](src/bitonic_f64.rs) | Bitonic sort of 256 f64 values in one block (`setp.lt.f64`+`selp.f64`, `bar.sync` read/write phases) | **EXACT** |
 | [`src/reduce_f64.rs`](src/reduce_f64.rs) | Reduce 262 144 integers to one f64 sum (`atom.global.add.f64`, exact integer < 2⁵³) | **EXACT** |
 | [`src/transpose_f64.rs`](src/transpose_f64.rs) | 256×256 f64 matrix transpose in global memory (no shared memory: register-offset shared rejected 218) | **EXACT** |
+| [`src/scan_f64.rs`](src/scan_f64.rs) | Single-block f64 prefix sum over 1024 elements (per-thread O(n) loop, no shfl; exact integer < 2⁵³) | **EXACT** |
+| [`src/conv1d_f64.rs`](src/conv1d_f64.rs) | 1D convolution stencil [1,2,3] of a 4096-element signal in f64 (`add.f64`, edge clamp; no f64 immediates — rejected 218) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -105,7 +107,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 37 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 39 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

@@ -62,6 +62,8 @@ expect matmul_f64 "Matmul_f64 check: EXACT"
 expect bitonic_f64 "Bitonic_f64 check: EXACT"
 expect reduce_f64  "Reduce_f64 check: EXACT"
 expect transpose_f64 "Transpose_f64 check: EXACT"
+expect scan_f64    "Scan_f64 check: EXACT"
+expect conv1d_f64  "Conv1d_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
