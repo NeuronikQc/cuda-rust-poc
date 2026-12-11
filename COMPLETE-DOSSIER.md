@@ -33,7 +33,9 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/matmul.rs`](src/matmul.rs) | Naive matrix multiply C = A*B (256×256), `fma.rn.f32` loop, CPU triple-loop reference | **YES** exact (bit-for-bit) |
 | [`src/transpose.rs`](src/transpose.rs) | Matrix transpose 1024×1024, `shr`/`and` index decomposition, CPU reference | **YES** exact |
 | [`src/edge.rs`](src/edge.rs) | Bounds-checked `vadd` (`setp.ge` + `@%p1 bra` guard), N=1000 and N=65537, guard region untouched | **YES** exact + guard |
-| [`src/sum_squares.rs`](src/sum_squares.rs) | Sum of squares `i*i` via `atom.global.add.u64` + `cvt.u64.u32`, n=65536, u128 CPU reference | **OK** exact (93,822,844,764,160) |
+| [`src/sum_squares.rs`](src/sum_squares.rs) | Sum of squares `i*i` via `mul.wide.u32` + `atom.global.add.u64`, n=65536, u128 CPU reference | **OK** exact (93,822,844,764,160) |
+| [`src/scan.rs`](src/scan.rs) | Inclusive prefix sum (scan) of 4096 ints: two-level parallel scan, `shfl.sync.b32.up` warp scan + inter-warp offsets, CPU running-sum reference | **EXACT** (last = 16381) |
+| [`src/softmax.rs`](src/softmax.rs) | Softmax over 2048 floats, two launches (`ex2.approx.f32` + `atom.global.add.f32` sum, then `div.full.f32`), f64 CPU reference | **OK** (max rel. error 1.6e-6 < 1e-4) |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -91,7 +93,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 15 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 17 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
@@ -112,7 +114,6 @@ Requirements: rustc (tested with 1.100.1), NVIDIA driver (`libcuda.so.1`), CUDA 
 
 CC0 1.0 Universal — see [LICENSE](LICENSE). Public domain: commercial use,
 modification and redistribution free, **no attribution required**.
-
 
 ---
 
@@ -249,7 +250,6 @@ express Statement of Purpose.
     party to this document and has no duty or obligation with respect to
     this CC0 or use of the Work.
 
-
 ---
 
 ## 3. PROJECT NOTES
@@ -285,7 +285,6 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
 
-
 ---
 
 ## 4. BUILD SCRIPT (build.sh)
@@ -304,7 +303,6 @@ for f in src/*.rs; do
 done
 echo "OK: $(find bin -type f | wc -l) binaries in bin/"
 ```
-
 
 ---
 
@@ -463,8 +461,8 @@ fn main() {
     check(cuMemFree(dc), "free c");
     if !ok { std::process::exit(1); }
     }
-}```
-
+}
+```
 
 ---
 
@@ -537,8 +535,8 @@ fn main() {
         println!("Exact result: {}", if ok { "YES" } else { "NO" });
         println!("Effective throughput: {:.1} GB/s (traffic 12.58 MB/launch)", 12.58 / (steady_ms / 1e3));
     }
-}```
-
+}
+```
 
 ---
 
@@ -600,8 +598,8 @@ fn main() {
         println!("RESULT: c=a+b over {} floats: {}", ni, if ok { "YES" } else { "NO" });
         println!("sample c[17]={} c[100]={}", c[17], c[100]);
     }
-}```
-
+}
+```
 
 ---
 
@@ -676,8 +674,8 @@ fn main() {
         }
         println!("Steady: launch={} sync={} time={:.3} ms/launch", rl2, rs2, t1.elapsed().as_secs_f64() * 1e3 / 10.0);
     }
-}```
-
+}
+```
 
 ---
 
@@ -743,8 +741,8 @@ fn main() {
         println!("Exact result: {}", if ok { "YES" } else { "NO" });
         println!("sample y[0]={} y[1]={} y[1048575]={}", y[0], y[1], y[1048575]);
     }
-}```
-
+}
+```
 
 ---
 
@@ -803,8 +801,8 @@ fn main() {
         let ok = (sum[0] as u64) == expected;
         println!("Sum: {} expected {} {}", sum[0], expected, if ok { "OK" } else { "MISMATCH" });
     }
-}```
-
+}
+```
 
 ---
 
@@ -873,8 +871,8 @@ fn main() {
         println!("Exact result: {}", if ok { "YES" } else { "NO" });
         println!("sample C[0]={} C[65535]={}", C[0], C[65535]);
     }
-}```
-
+}
+```
 
 ---
 
@@ -937,8 +935,8 @@ fn main() {
         println!("Exact result: {}", if ok { "YES" } else { "NO" });
         println!("sample out[0]={} out[1023]={} out[1048575]={}", output[0], output[1023], output[1048575]);
     }
-}```
-
+}
+```
 
 ---
 
@@ -1013,8 +1011,8 @@ fn main() {
         let all_ok = exact1 && guard1 && exact2 && guard2;
         println!("ALL EXACT: {}", if all_ok { "YES" } else { "NO" });
     }
-}```
-
+}
+```
 
 ---
 
@@ -1080,12 +1078,163 @@ fn main() {
         let ok = (sum[0] as u128) == cpu;
         println!("Sum of squares: {} expected {} {}", sum[0], cpu, if ok { "OK" } else { "MISMATCH" });
     }
-}```
-
+}
+```
 
 ---
 
-## 5.11 SOURCE: src/bandwidth.rs
+## 5.11 SOURCE: src/scan.rs
+
+```rust
+// Inclusive prefix sum (scan) of 4096 elements: two-level parallel scan.
+// Level 1: within-warp inclusive scan via shfl.sync.b32.up (5 operands, width 32,
+//   mask 0xffffffff — form verified against the driver by bisection on the result).
+// Level 2: lane 31 of each warp writes the warp total to warp_totals[warp_gid];
+//   after bar.sync, every thread adds the warp totals of the preceding warps of
+//   its block. Integer values: exact result vs a CPU running sum.
+use std::ffi::{c_char, c_int, c_uint, c_void, CString};
+use std::ptr;
+type CUresult = c_int;
+type CUmodule = *mut c_void;
+type CUfunction = *mut c_void;
+# [link(name = "cuda")]
+extern "C" {
+    fn cuInit(f: c_uint) -> CUresult;
+    fn cuDevicePrimaryCtxRetain(c: *mut *mut c_void, dev: c_int) -> CUresult;
+    fn cuCtxSetCurrent(c: *mut c_void) -> CUresult;
+    fn cuModuleLoadData(m: *mut CUmodule, img: *const c_void) -> CUresult;
+    fn cuModuleGetFunction(f: *mut CUfunction, m: CUmodule, n: *const c_char) -> CUresult;
+    fn cuMemAllocManaged(p: *mut *mut c_void, b: usize, f: c_uint) -> CUresult;
+    fn cuLaunchKernel(f: CUfunction, gx: c_uint, gy: c_uint, gz: c_uint, bx: c_uint, by: c_uint, bz: c_uint, sb: c_uint, s: *mut c_void, p: *mut *mut c_void, e: *mut *mut c_void) -> CUresult;
+    fn cuCtxSynchronize() -> CUresult;
+}
+const PTX: &str = ".version 8.0\n.target sm_75\n.address_size 64\n.visible .entry scan(.param .u64 in, .param .u64 out, .param .u64 warp_totals, .param .u32 n)\n{\n.reg .u32 %r<32>;\n.reg .u64 %d<16>;\n.reg .pred %p<8>;\nmov.u32 %r1, %ctaid.x;\nmov.u32 %r2, %ntid.x;\nmul.lo.u32 %r1, %r1, %r2;\nmov.u32 %r3, %tid.x;\nadd.u32 %r1, %r1, %r3;\nld.param.u64 %d1, [in];\nmul.wide.u32 %d2, %r1, 4;\nadd.u64 %d3, %d1, %d2;\nld.global.u32 %r5, [%d3];\nmov.u32 %r6, %r5;\nmov.u32 %r20, 1;\nWLOOP:\nand.b32 %r7, %r3, 31;\nsub.u32 %r8, %r7, %r20;\nshfl.sync.b32.up %r9, %r6, %r20, 32, 0xffffffff;\nsetp.ge.s32 %p1, %r8, 0;\n@%p1 mov.u32 %r10, %r9;\n@%p1 bra WADD;\nmov.u32 %r10, 0;\nWADD:\nadd.u32 %r11, %r6, %r10;\nmov.u32 %r6, %r11;\nmul.lo.u32 %r12, %r20, 2;\nmov.u32 %r20, %r12;\nsetp.ge.u32 %p2, %r20, 32;\n@%p2 bra WDONE;\nbra WLOOP;\nWDONE:\nmov.u32 %r13, %r3;\nand.b32 %r14, %r13, 31;\nsetp.eq.u32 %p3, %r14, 31;\n@%p3 bra WTOTAL;\nbra SKIPWT;\nWTOTAL:\nmov.u32 %r15, %r1;\ndiv.u32 %r16, %r15, 256;\nmul.lo.u32 %r17, %r16, 8;\nmov.u32 %r19, %r3;\ndiv.u32 %r19, %r19, 32;\nadd.u32 %r18, %r17, %r19;\nld.param.u64 %d4, [warp_totals];\nmul.wide.u32 %d5, %r18, 4;\nadd.u64 %d6, %d4, %d5;\nst.global.u32 [%d6], %r6;\nSKIPWT:\nbar.sync 0;\nmov.u32 %r21, %r1;\ndiv.u32 %r22, %r21, 256;\nmul.lo.u32 %r23, %r22, 8;\nmov.u32 %r24, %r3;\ndiv.u32 %r24, %r24, 32;\nadd.u32 %r24, %r23, %r24;\nmov.u32 %r25, 0;\nmov.u32 %r26, 0;\nPLOOP:\nsetp.ge.u32 %p4, %r26, %r24;\n@%p4 bra PDONE;\nld.param.u64 %d7, [warp_totals];\nmul.wide.u32 %d8, %r26, 4;\nadd.u64 %d9, %d7, %d8;\nld.global.u32 %r28, [%d9];\nadd.u32 %r25, %r25, %r28;\nadd.u32 %r26, %r26, 1;\nbra PLOOP;\nPDONE:\nadd.u32 %r29, %r6, %r25;\nld.param.u64 %d10, [out];\nmul.wide.u32 %d11, %r1, 4;\nadd.u64 %d12, %d10, %d11;\nst.global.u32 [%d12], %r29;\nret;\n}";
+fn main() {
+    unsafe {
+        cuInit(0);
+        let mut ctx: *mut c_void = ptr::null_mut();
+        cuDevicePrimaryCtxRetain(&mut ctx, 0);
+        cuCtxSetCurrent(ctx);
+        let ptx = CString::new(PTX).unwrap();
+        let mut m: CUmodule = ptr::null_mut();
+        println!("cuModuleLoadData: {}", cuModuleLoadData(&mut m, ptx.as_ptr() as *const c_void));
+        let n = CString::new("scan").unwrap();
+        let mut f: CUfunction = ptr::null_mut();
+        println!("cuModuleGetFunction: {}", cuModuleGetFunction(&mut f, m, n.as_ptr()));
+        let ni: u32 = 4096;
+        let warps: u32 = ni / 32; // 128 warps
+        let mut hin: *mut c_void = ptr::null_mut();
+        let mut hout: *mut c_void = ptr::null_mut();
+        let mut hwt: *mut c_void = ptr::null_mut();
+        println!("AllocManaged: {} {} {}", cuMemAllocManaged(&mut hin, (ni as usize) * 4, 1), cuMemAllocManaged(&mut hout, (ni as usize) * 4, 1), cuMemAllocManaged(&mut hwt, (warps as usize) * 4, 1));
+        let input = std::slice::from_raw_parts_mut(hin as *mut u32, ni as usize);
+        let output = std::slice::from_raw_parts_mut(hout as *mut u32, ni as usize);
+        let warp_totals = std::slice::from_raw_parts_mut(hwt as *mut u32, warps as usize);
+        for i in 0..ni as usize { input[i] = 1 + (i as u32 % 7); }
+        for i in 0..warps as usize { warp_totals[i] = 0; }
+        let mut pin: *mut c_void = hin;
+        let mut pout: *mut c_void = hout;
+        let mut pwt: *mut c_void = hwt;
+        let mut pn: c_uint = ni;
+        let mut params: [*mut c_void; 4] = [&mut pin as *mut *mut c_void as *mut c_void, &mut pout as *mut *mut c_void as *mut c_void, &mut pwt as *mut *mut c_void as *mut c_void, &mut pn as *mut c_uint as *mut c_void];
+        let threads: c_uint = 256;
+        let blocks: c_uint = (ni + threads - 1) / threads;
+        println!("cuLaunchKernel: {}", cuLaunchKernel(f, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params.as_mut_ptr(), ptr::null_mut()));
+        println!("cuCtxSynchronize: {}", cuCtxSynchronize());
+        let mut acc: u64 = 0;
+        let mut ok = true;
+        for i in 0..ni as usize { acc += input[i] as u64; if output[i] as u64 != acc { ok = false; } }
+        println!("Scan check: {} (last output {})", if ok { "EXACT" } else { "MISMATCH" }, output[(ni - 1) as usize]);
+    }
+}
+```
+
+---
+
+## 5.12 SOURCE: src/softmax.rs
+
+```rust
+// Softmax over 2048 floats in two launches (no inter-block barrier needed):
+//   launch 1 (softmax_exp): e[i] = ex2.approx.f32(x[i] * log2(e)), sum += e[i]
+//     via atom.global.add.f32 (f32 register operand, verified against driver);
+//   launch 2 (softmax_div): out[i] = e[i] / sum via div.full.f32.
+// Hardware approximation assumed: relative tolerance 1e-4 vs a CPU reference
+// computed in f64. Splitting into two launches avoids any block-level barrier
+// (a bar.sync cannot synchronize separate blocks and deadlocks otherwise).
+use std::ffi::{c_char, c_int, c_uint, c_void, CString};
+use std::ptr;
+type CUresult = c_int;
+type CUmodule = *mut c_void;
+type CUfunction = *mut c_void;
+# [link(name = "cuda")]
+extern "C" {
+    fn cuInit(f: c_uint) -> CUresult;
+    fn cuDevicePrimaryCtxRetain(c: *mut *mut c_void, dev: c_int) -> CUresult;
+    fn cuCtxSetCurrent(c: *mut c_void) -> CUresult;
+    fn cuModuleLoadData(m: *mut CUmodule, img: *const c_void) -> CUresult;
+    fn cuModuleGetFunction(f: *mut CUfunction, m: CUmodule, n: *const c_char) -> CUresult;
+    fn cuMemAllocManaged(p: *mut *mut c_void, b: usize, f: c_uint) -> CUresult;
+    fn cuLaunchKernel(f: CUfunction, gx: c_uint, gy: c_uint, gz: c_uint, bx: c_uint, by: c_uint, bz: c_uint, sb: c_uint, s: *mut c_void, p: *mut *mut c_void, e: *mut *mut c_void) -> CUresult;
+    fn cuCtxSynchronize() -> CUresult;
+}
+const PTX_EXP: &str = ".version 8.0\n.target sm_75\n.address_size 64\n.visible .entry softmax_exp(.param .u64 x, .param .u64 e, .param .u64 sum, .param .u32 n)\n{\n.reg .u32 %r<8>;\n.reg .u64 %d<8>;\n.reg .f32 %f<8>;\n.reg .pred %p<2>;\nmov.u32 %r1, %ctaid.x;\nmov.u32 %r2, %ntid.x;\nmul.lo.u32 %r1, %r1, %r2;\nmov.u32 %r3, %tid.x;\nadd.u32 %r1, %r1, %r3;\nld.param.u32 %r4, [n];\nsetp.ge.u32 %p1, %r1, %r4;\n@%p1 bra END;\nld.param.u64 %d1, [x];\nld.param.u64 %d2, [e];\nld.param.u64 %d3, [sum];\nmul.wide.u32 %d4, %r1, 4;\nadd.u64 %d5, %d1, %d4;\nadd.u64 %d6, %d2, %d4;\nld.global.f32 %f1, [%d5];\nmul.f32 %f2, %f1, 0f3FB8AA3B;\nex2.approx.f32 %f3, %f2;\nst.global.f32 [%d6], %f3;\natom.global.add.f32 %f4, [%d3], %f3;\nEND:\nret;\n}";
+const PTX_DIV: &str = ".version 8.0\n.target sm_75\n.address_size 64\n.visible .entry softmax_div(.param .u64 e, .param .u64 sum, .param .u64 out, .param .u32 n)\n{\n.reg .u32 %r<8>;\n.reg .u64 %d<8>;\n.reg .f32 %f<8>;\n.reg .pred %p<2>;\nmov.u32 %r1, %ctaid.x;\nmov.u32 %r2, %ntid.x;\nmul.lo.u32 %r1, %r1, %r2;\nmov.u32 %r3, %tid.x;\nadd.u32 %r1, %r1, %r3;\nld.param.u32 %r4, [n];\nsetp.ge.u32 %p1, %r1, %r4;\n@%p1 bra END;\nld.param.u64 %d1, [e];\nld.param.u64 %d2, [sum];\nld.param.u64 %d3, [out];\nmul.wide.u32 %d4, %r1, 4;\nadd.u64 %d5, %d1, %d4;\nadd.u64 %d6, %d3, %d4;\nld.global.f32 %f1, [%d5];\nld.global.f32 %f2, [%d2];\ndiv.full.f32 %f3, %f1, %f2;\nst.global.f32 [%d6], %f3;\nEND:\nret;\n}";
+fn main() {
+    unsafe {
+        cuInit(0);
+        let mut ctx: *mut c_void = ptr::null_mut();
+        cuDevicePrimaryCtxRetain(&mut ctx, 0);
+        cuCtxSetCurrent(ctx);
+        let mut me: CUmodule = ptr::null_mut();
+        let mut md: CUmodule = ptr::null_mut();
+        println!("cuModuleLoadData exp: {}", cuModuleLoadData(&mut me, CString::new(PTX_EXP).unwrap().as_ptr() as *const c_void));
+        println!("cuModuleLoadData div: {}", cuModuleLoadData(&mut md, CString::new(PTX_DIV).unwrap().as_ptr() as *const c_void));
+        let ne = CString::new("softmax_exp").unwrap();
+        let nd = CString::new("softmax_div").unwrap();
+        let mut fe: CUfunction = ptr::null_mut();
+        let mut fd: CUfunction = ptr::null_mut();
+        println!("cuModuleGetFunction: {} {}", cuModuleGetFunction(&mut fe, me, ne.as_ptr()), cuModuleGetFunction(&mut fd, md, nd.as_ptr()));
+        let ni: u32 = 2048;
+        let mut hx: *mut c_void = ptr::null_mut();
+        let mut he: *mut c_void = ptr::null_mut();
+        let mut hsum: *mut c_void = ptr::null_mut();
+        let mut ho: *mut c_void = ptr::null_mut();
+        println!("AllocManaged: {} {} {} {}", cuMemAllocManaged(&mut hx, (ni as usize) * 4, 1), cuMemAllocManaged(&mut he, (ni as usize) * 4, 1), cuMemAllocManaged(&mut hsum, 4, 1), cuMemAllocManaged(&mut ho, (ni as usize) * 4, 1));
+        let x = std::slice::from_raw_parts_mut(hx as *mut f32, ni as usize);
+        let sum = std::slice::from_raw_parts_mut(hsum as *mut f32, 1);
+        let out = std::slice::from_raw_parts_mut(ho as *mut f32, ni as usize);
+        for i in 0..ni as usize { x[i] = ((i as f32) - 1024.0) / 64.0; }
+        sum[0] = 0.0;
+        let mut p0: *mut c_void = hx;
+        let mut p1: *mut c_void = he;
+        let mut p2: *mut c_void = hsum;
+        let mut p3: *mut c_void = ho;
+        let mut pn: c_uint = ni;
+        let mut params_exp: [*mut c_void; 4] = [&mut p0 as *mut *mut c_void as *mut c_void, &mut p1 as *mut *mut c_void as *mut c_void, &mut p2 as *mut *mut c_void as *mut c_void, &mut pn as *mut c_uint as *mut c_void];
+        let mut params_div: [*mut c_void; 4] = [&mut p1 as *mut *mut c_void as *mut c_void, &mut p2 as *mut *mut c_void as *mut c_void, &mut p3 as *mut *mut c_void as *mut c_void, &mut pn as *mut c_uint as *mut c_void];
+        let threads: c_uint = 256;
+        let blocks: c_uint = (ni + threads - 1) / threads;
+        println!("launch exp: {}", cuLaunchKernel(fe, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params_exp.as_mut_ptr(), ptr::null_mut()));
+        println!("sync exp: {}", cuCtxSynchronize());
+        println!("launch div: {}", cuLaunchKernel(fd, blocks, 1, 1, threads, 1, 1, 0, ptr::null_mut(), params_div.as_mut_ptr(), ptr::null_mut()));
+        println!("sync div: {}", cuCtxSynchronize());
+        let mut ssum: f64 = 0.0;
+        for i in 0..ni as usize { ssum += (x[i] as f64).exp(); }
+        let mut maxrel: f64 = 0.0;
+        for i in 0..ni as usize {
+            let expected = (x[i] as f64).exp() / ssum;
+            let rel = ((out[i] as f64) - expected).abs() / expected;
+            if rel > maxrel { maxrel = rel; }
+        }
+        let ok = maxrel < 1e-4;
+        println!("Softmax check: {} (max relative error {:.2e}, tolerance 1e-4)", if ok { "OK" } else { "MISMATCH" }, maxrel);
+    }
+}
+```
+
+---
+
+## 5.13 SOURCE: src/bandwidth.rs
 
 ```rust
 // Bandwidth probe: copy kernel (dst[i] = src[i]) over 64 MB, unified memory.
@@ -1155,12 +1304,12 @@ fn main() {
         println!("Effective bandwidth: {:.1} GB/s (read+write traffic {:.0} MB/launch)", traffic_mb / (steady_ms / 1e3) / 1024.0, traffic_mb);
         println!("Copy verified: {}", if ok { "YES" } else { "NO" });
     }
-}```
-
+}
+```
 
 ---
 
-## 5.12 SOURCE: src/device_info.rs
+## 5.14 SOURCE: src/device_info.rs
 
 ```rust
 // Device information via cuDeviceGetAttribute.
@@ -1234,12 +1383,12 @@ fn main() {
         let rt = cuDeviceTotalMem_v2(&mut total, dev);
         println!("Total memory: {} bytes ({:.2} GiB) [cuDeviceTotalMem_v2 -> {}]", total, total as f64 / (1024.0 * 1024.0 * 1024.0), rt);
     }
-}```
-
+}
+```
 
 ---
 
-## 5.13 SOURCE: src/memtest.rs
+## 5.15 SOURCE: src/memtest.rs
 
 ```rust
 use std::ffi::{c_int, c_uint, c_void};
@@ -1276,12 +1425,12 @@ fn main() {
         let rh = cuMemHostAlloc(&mut h, 4096, 1); // CU_MEMHOSTALLOC_DEVICEMAP=1
         println!("cuMemHostAlloc: {} h={:p}", rh, h);
     }
-}```
-
+}
+```
 
 ---
 
-## 5.14 SOURCE: src/zerocopy.rs
+## 5.16 SOURCE: src/zerocopy.rs
 
 ```rust
 // Zero-copy attempt: cuMemHostAlloc host pointers passed directly to the kernel.
@@ -1336,12 +1485,12 @@ fn main() {
         println!("RESULT: c=a+b over {} floats: {}", ni, if ok { "YES" } else { "NO" });
         println!("sample c[17]={} c[100]={}", c[17], c[100]);
     }
-}```
-
+}
+```
 
 ---
 
-## 5.15 SOURCE: src/diag.rs
+## 5.17 SOURCE: src/diag.rs
 
 ```rust
 // CUDA context diagnostic on GB10.
@@ -1382,231 +1531,254 @@ fn main() {
         println!("cuMemAlloc(1KiB): {} p={:p}", r2, p);
         if r2 == 0 { println!("cuMemFree: {}", cuMemFree(p)); }
     }
-}```
-
+}
+```
 
 ---
 
-## 6. VERIFICATION RESULTS (2026-12-11, full output, 15 programs)
+## 6. VERIFICATION RESULTS (2026-12-11, full output, 17 programs)
 
 ```
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-11T17:18:57Z
-Host: Linux gx10-04c1 7.0.0-1027-nvidia aarch64 GNU/Linux
+Date: 2026-12-11T17:57:26Z
+Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
 
 Reproduce with: ./build.sh && ./tests/run-all.sh
 
-==============================================
-## Program: managed
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-AllocManaged A: 0
-AllocManaged B: 0
+== Build ==
+rustc -O src/bandwidth.rs -> bin/bandwidth
+rustc -O src/bench.rs -> bin/bench
+rustc -O src/demo.rs -> bin/demo
+warning: function `cuMemAlloc` is never used
+  --> src/demo.rs:23:8
+   |
+23 |     fn cuMemAlloc(dptr: *mut *mut c_void, bytesize: usize) -> CUresult;
+   |        ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `cuMemcpyHtoD` is never used
+  --> src/demo.rs:25:8
+   |
+25 |     fn cuMemcpyHtoD(dptr: *mut c_void, src: *const c_void, count: usize) -> CUresult;
+   |        ^^^^^^^^^^^^
+
+warning: function `cuMemcpyDtoH` is never used
+  --> src/demo.rs:26:8
+   |
+26 |     fn cuMemcpyDtoH(dst: *mut c_void, src: *mut c_void, count: usize) -> CUresult;
+   |        ^^^^^^^^^^^^
+
+warning: 3 warnings emitted
+
+rustc -O src/device_info.rs -> bin/device_info
+rustc -O src/diag.rs -> bin/diag
+rustc -O src/edge.rs -> bin/edge
+warning: value assigned to `pn` is never read
+  --> src/edge.rs:50:9
+   |
+50 |         pn = 1000;
+   |         ^^^^^^^^^ this value is reassigned later and never used
+...
+59 |         pn = 65537;
+   |         ---------- `pn` is overwritten here before the previous value is read
+   |
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `pn` is never read
+  --> src/edge.rs:59:9
+   |
+59 |         pn = 65537;
+   |         ^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: 2 warnings emitted
+
+rustc -O src/managed.rs -> bin/managed
+rustc -O src/matmul.rs -> bin/matmul
+warning: variable `hA` should have a snake case name
+  --> src/matmul.rs:37:17
+   |
+37 |         let mut hA: *mut c_void = ptr::null_mut();
+   |                 ^^ help: convert the identifier to snake case: `h_a`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: variable `hB` should have a snake case name
+  --> src/matmul.rs:38:17
+   |
+38 |         let mut hB: *mut c_void = ptr::null_mut();
+   |                 ^^ help: convert the identifier to snake case: `h_b`
+
+warning: variable `hC` should have a snake case name
+  --> src/matmul.rs:39:17
+   |
+39 |         let mut hC: *mut c_void = ptr::null_mut();
+   |                 ^^ help: convert the identifier to snake case: `h_c`
+
+warning: variable `A` should have a snake case name
+  --> src/matmul.rs:43:13
+   |
+43 |         let A = std::slice::from_raw_parts_mut(hA as *mut f32, nn);
+   |             ^ help: convert the identifier to snake case: `a`
+
+warning: variable `B` should have a snake case name
+  --> src/matmul.rs:44:13
+   |
+44 |         let B = std::slice::from_raw_parts_mut(hB as *mut f32, nn);
+   |             ^ help: convert the identifier to snake case: `b`
+
+warning: variable `C` should have a snake case name
+  --> src/matmul.rs:45:13
+   |
+45 |         let C = std::slice::from_raw_parts_mut(hC as *mut f32, nn);
+   |             ^ help: convert the identifier to snake case (notice the capitalization): `c`
+
+warning: variable `refC` should have a snake case name
+  --> src/matmul.rs:48:17
+   |
+48 |         let mut refC = vec![0.0f32; nn];
+   |                 ^^^^ help: convert the identifier to snake case: `ref_c`
+
+warning: 7 warnings emitted
+
+rustc -O src/memtest.rs -> bin/memtest
+warning: function `cuPointerSetAttribute` is never used
+  --> src/memtest.rs:11:8
+   |
+11 |     fn cuPointerSetAttribute(p: *mut c_void, attr: c_uint, val: *const c_void, sz: usize) -> CUresult;
+   |        ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+rustc -O src/reduction.rs -> bin/reduction
+rustc -O src/saxpy.rs -> bin/saxpy
+rustc -O src/scan.rs -> bin/scan
+rustc -O src/softmax.rs -> bin/softmax
+rustc -O src/sum_squares.rs -> bin/sum_squares
+rustc -O src/transpose.rs -> bin/transpose
+rustc -O src/verify.rs -> bin/verify
+rustc -O src/zerocopy.rs -> bin/zerocopy
+OK: 17 binaries in bin/
+--- managed (exit 0) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
 cuCtxSynchronize: 0
 RESULT: c=a+b over 16384 floats: YES
 sample c[17]=51 c[100]=300
-[exit code: 0]
-
-==============================================
-## Program: verify
-==============================================
-cuInit: 0
-cuDevicePrimaryCtxRetain: 0
-cuCtxSetCurrent: 0
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-AllocManaged A: 0 p=0xf38600000000
-AllocManaged B: 0 p=0xf38600400000
-AllocManaged C: 0 p=0xf38600800000
-cuLaunchKernel: 0
+OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
+--- verify (exit 0) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 2.511 ms
+JIT time: 0.106 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=2.084 ms/launch
-[exit code: 0]
-
-==============================================
-## Program: bench
-==============================================
-JIT first launch: 10.466 ms
-Steady-state (10 launches): 0.127 ms/launch
+Steady: launch=0 sync=0 time=0.026 ms/launch
+OK: 'Exact result: YES' found in verify
+--- bench (exit 0) ---
+JIT first launch: 1.919 ms
+Steady-state (10 launches): 0.027 ms/launch
 Exact result: YES
-Effective throughput: 99117.2 GB/s (traffic 12.58 MB/launch)
-[exit code: 0]
-
-==============================================
-## Program: saxpy
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-AllocManaged x: 0
-AllocManaged y: 0
+Effective throughput: 474015.8 GB/s (traffic 12.58 MB/launch)
+OK: 'Exact result: YES' found in bench
+--- saxpy (exit 0) ---
 AllocManaged a: 0
 cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Exact result: YES
 sample y[0]=1 y[1]=3.5 y[1048575]=2621438.5
-[exit code: 0]
-
-==============================================
-## Program: reduction
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
+OK: 'Exact result: YES' found in saxpy
+--- reduction (exit 0) ---
 AllocManaged in: 0
 AllocManaged sum: 0
 cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Sum: 2147450880 expected 2147450880 OK
-[exit code: 0]
-
-==============================================
-## Program: matmul
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-AllocManaged A: 0
-AllocManaged B: 0
+OK: 'Sum: 2147450880 expected 2147450880 OK' found in reduction
+--- matmul (exit 0) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Exact result: YES
 sample C[0]=1537 C[65535]=1521
-[exit code: 0]
-
-==============================================
-## Program: transpose
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-AllocManaged in: 0
+OK: 'Exact result: YES' found in matmul
+--- transpose (exit 0) ---
 AllocManaged out: 0
 cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Exact result: YES
 sample out[0]=0 out[1023]=49 out[1048575]=5
-[exit code: 0]
-
-==============================================
-## Program: edge
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-AllocManaged: 0 0 0
-N=1000 launch: 0
-N=1000 sync: 0
+OK: 'Exact result: YES' found in transpose
+--- edge (exit 0) ---
 N=1000: exact YES guard YES
 N=65537 launch: 0
 N=65537 sync: 0
 N=65537: exact YES guard YES
 ALL EXACT: YES
-[exit code: 0]
-
-==============================================
-## Program: sum_squares
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
+OK: 'ALL EXACT: YES' found in edge
+--- sum_squares (exit 0) ---
 AllocManaged in: 0
 AllocManaged sum: 0
 cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Sum of squares: 93822844764160 expected 93822844764160 OK
-[exit code: 0]
-
-==============================================
-## Program: bandwidth
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-AllocManaged src: 0
-AllocManaged dst: 0
+OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
+--- bandwidth (exit 0) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 3.407 ms
-Steady-state (5 launches): 3.067 ms/launch
-Effective bandwidth: 40.8 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 0.909 ms
+Steady-state (5 launches): 1.129 ms/launch
+Effective bandwidth: 110.7 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
-[exit code: 0]
-
-==============================================
-## Program: device_info
-==============================================
-Device count: 1
-Device: NVIDIA GB10
-Compute capability: sm_12.1
-Multiprocessors: 48
-Max threads per block: 1024
-Core clock: 2418 MHz
-Memory clock: 8533 MHz
-Global memory bus width: 256 bits
+OK: 'Copy verified: YES' found in bandwidth
+--- scan (exit 0) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Scan check: EXACT (last output 16381)
+OK: 'Scan check: EXACT' found in scan
+--- softmax (exit 0) ---
+launch exp: 0
+sync exp: 0
+launch div: 0
+sync div: 0
+Softmax check: OK (max relative error 1.81e-6, tolerance 1e-4)
+OK: 'Softmax check: OK' found in softmax
+--- diag (exit 0) ---
+cuDevicePrimaryCtxRetain: 0 ctx=0xc4e23b570400
+cuCtxSetCurrent: 0
+cuCtxGetCurrent: 0 cur=0xc4e23b570400
+cuCtxGetDevice: 0 d=0
+cuMemAlloc(1KiB): 201 p=0x0
+OK: 'cuInit: 0' found in diag
+--- memtest (exit 0) ---
+cuMemAllocManaged: 0 p=0xec2e80000000
+cuMemcpyHtoD: 201
+cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
+cuMemHostAlloc: 0 h=0x32ee00000
+OK: 'cuMemAllocManaged: 0' found in memtest
+--- device_info (exit 0) ---
 Integrated: 1
 Can map host memory: 1
 Concurrent kernels: 1
 Managed memory support: 1
 Total memory: 130593697792 bytes (121.62 GiB) [cuDeviceTotalMem_v2 -> 0]
-[exit code: 0]
-
-==============================================
-## Program: diag
-==============================================
-cuInit: 0
-cuDeviceGetCount: 0
-cuDeviceGet: 0 dev=0
-cuDevicePrimaryCtxRetain: 0 ctx=0xc1fa3481c400
-cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xc1fa3481c400
-cuCtxGetDevice: 0 d=0
-cuMemAlloc(1KiB): 201 p=0x0
-[exit code: 0]
-
-==============================================
-## Program: memtest
-==============================================
-cuMemAllocManaged: 0 p=0xf8d560000000
-cuMemcpyHtoD: 201
-cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
-cuMemHostAlloc: 0 h=0x32ee00000
-[exit code: 0]
-
-==============================================
-## Program: zerocopy
-==============================================
-cuModuleLoadData: 0
-cuModuleGetFunction: 0
-HostAlloc A: 0
-HostAlloc B: 0
+OK: 'Multiprocessors:' found in device_info
+--- zerocopy (exit 0) ---
 HostAlloc C: 0
 cuLaunchKernel: 0
 cuCtxSynchronize: 700
 RESULT: c=a+b over 16384 floats: NO
 sample c[17]=-1 c[100]=-1
-[exit code: 0]
+OK: '700' found in zerocopy
+OK: demo confirms the exact result (the cuMemFree assert 201 is the documented GB10 limit)
 
-==============================================
-## Program: demo
-==============================================
-GPU          : NVIDIA GB10
-Compute Cap. : sm_12.1
-Kernel       : vadd (PTX .version 8.0, compiled by rustc, JIT by the driver)
-Size         : 1048576 floats, 4096 blocks x 256 threads
-Result       : c = a + b exact for all i: YES
-Launch+sync  : 4.191 ms
-
-thread 'main' (1964770) panicked at src/demo.rs:77:5:
-assertion `left == right` failed: free a failed (CUresult 201)
-  left: 201
- right: 0
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-[exit code: 101]
-
+ALL TESTS PASS
 ```
-
 
 ---
 
@@ -1659,7 +1831,6 @@ validated without errors (compute-sanitizer 0).
 
 cuBLAS / cuDNN / NVRTC / multi-GPU.
 
-
 ---
 
 ## 8. REPRODUCIBLE TEST SUITE (tests/run-all.sh)
@@ -1700,6 +1871,8 @@ expect transpose  "Exact result: YES"
 expect edge       "ALL EXACT: YES"
 expect sum_squares "Sum of squares: 93822844764160 expected 93822844764160 OK"
 expect bandwidth  "Copy verified: YES"
+expect scan       "Scan check: EXACT"
+expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
 expect diag       "cuInit: 0"
@@ -1722,7 +1895,6 @@ echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL TESTS PASS"; else echo "SOME TESTS FAIL"; fi
 exit "$FAIL"
 ```
-
 
 ---
 

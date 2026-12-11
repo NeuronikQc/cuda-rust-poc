@@ -33,6 +33,8 @@ expect transpose  "Exact result: YES"
 expect edge       "ALL EXACT: YES"
 expect sum_squares "Sum of squares: 93822844764160 expected 93822844764160 OK"
 expect bandwidth  "Copy verified: YES"
+expect scan       "Scan check: EXACT"
+expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
 expect diag       "cuInit: 0"

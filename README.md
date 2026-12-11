@@ -25,7 +25,9 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/matmul.rs`](src/matmul.rs) | Naive matrix multiply C = A*B (256×256), `fma.rn.f32` loop, CPU triple-loop reference | **YES** exact (bit-for-bit) |
 | [`src/transpose.rs`](src/transpose.rs) | Matrix transpose 1024×1024, `shr`/`and` index decomposition, CPU reference | **YES** exact |
 | [`src/edge.rs`](src/edge.rs) | Bounds-checked `vadd` (`setp.ge` + `@%p1 bra` guard), N=1000 and N=65537, guard region untouched | **YES** exact + guard |
-| [`src/sum_squares.rs`](src/sum_squares.rs) | Sum of squares `i*i` via `atom.global.add.u64` + `cvt.u64.u32`, n=65536, u128 CPU reference | **OK** exact (93,822,844,764,160) |
+| [`src/sum_squares.rs`](src/sum_squares.rs) | Sum of squares `i*i` via `mul.wide.u32` + `atom.global.add.u64`, n=65536, u128 CPU reference | **OK** exact (93,822,844,764,160) |
+| [`src/scan.rs`](src/scan.rs) | Inclusive prefix sum (scan) of 4096 ints: two-level parallel scan, `shfl.sync.b32.up` warp scan + inter-warp offsets, CPU running-sum reference | **EXACT** (last = 16381) |
+| [`src/softmax.rs`](src/softmax.rs) | Softmax over 2048 floats, two launches (`ex2.approx.f32` + `atom.global.add.f32` sum, then `div.full.f32`), f64 CPU reference | **OK** (max rel. error 1.6e-6 < 1e-4) |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -83,7 +85,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 15 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 17 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
