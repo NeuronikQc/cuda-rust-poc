@@ -9,4 +9,4 @@ for f in src/*.rs; do
   echo "rustc -O src/$name.rs -> bin/$name"
   rustc -O -o "bin/$name" "$f"
 done
-echo "OK: $(ls bin | wc -l) binaries in bin/"
+echo "OK: $(find bin -type f | wc -l) binaries in bin/"

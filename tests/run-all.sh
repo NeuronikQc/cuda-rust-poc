@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild + run every program and check the expected results.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 FAIL=0
 
 echo "== Build =="
