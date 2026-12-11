@@ -263,6 +263,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/matvec_f32.rs`: matrix-vector product `y = A*x`, A is 128x128, integer-valued. Mirrors `matvec_f64` but in f32: one thread per output row, K loop with `mul.f32` + `add.f32`. Accumulator zeroed with `cvt.rn.f32.u32` from an explicitly zeroed register. Values are small integers so all products and the row sums are exactly representable in f32 (integers < 2^24), bit-exact vs a u64 CPU reference. Result **EXACT** (y[0]=7552, y[127]=6976). No bugs: EXACT on the first attempt.
 - Suite: 63 programs, ALL TESTS PASS. shellcheck clean. README updated (63 programs). COMPLETE-DOSSIER.md regenerated (424,612 bytes, 93 sections).
 
+### Round 28 (2026-12-11): reduce_u64_minmax + bitops_b32
+
+- Added `src/reduce_u64_minmax.rs`: min/max of 65536 u64 integers. Mirrors `reduce_f64_minmax` in u64. Kernel 1 `block_minmax_u64`: one thread per block, O(per_block) loop, min/max init from the first element (`mov.u64` register-to-register), `setp.lt.u64` + predicated branches. Kernel 2 `reduce_minmax_u64`: single thread, loops over the 256 block minima/maxima, init from bmin[0]/bmax[0]. Values are integers 0..255 -> exact. Result **EXACT** (min gpu=0 ref=0, max gpu=255 ref=255). No bugs: EXACT on the first attempt. This validated NEW instructions: `setp.lt.u64`, `mov.u64` (register-to-register), `st.global.u64`.
+- Added `src/bitops_b32.rs`: integer bit manipulation. For 65536 integers, compute `y = (~(x ^ (x << 3)) & 0xFFFF) | (x >> 2)` using `xor.b32`, `shl.b32`, `not.b32`, `and.b32` (immediate), `shr.u32`, `or.b32`. Bit-exact vs a u32 CPU reference. Result **EXACT** (out[0]=65454, out[65535]=63545). No bugs: EXACT on the first attempt. This validated NEW instructions: `xor.b32`, `or.b32`, `not.b32`, `shl.b32`.
+- Suite: 65 programs, ALL TESTS PASS. shellcheck clean. README updated (65 programs). COMPLETE-DOSSIER.md regenerated (439,169 bytes, 95 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
