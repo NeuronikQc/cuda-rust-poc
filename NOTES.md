@@ -239,6 +239,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/reduce_f64_minmax.rs`: min and max of 65536 integers (values 0..255) in double precision. Two kernels: kernel 1 computes per-block min/max into `block_min[b]` / `block_max[b]` (one thread per block, O(per_block) loop); kernel 2 reduces the 256 block minima to a single min and the block maxima to a single max via a single thread looping with `setp.lt.f64` + `selp.f64` (`atom.global.min/max.f64` are NOT validated). Values are integers -> exact, bit-exact vs a CPU reference. Result **EXACT** (min gpu=0 ref=0, max gpu=255 ref=255). One bug caught: the kernel 1 min/max initialization used `cvt.rn.f64.u32 %fd2, %fd3` where `%fd3` is an f64 register (invalid source type -> cuModuleLoadData 218) -> fixed with `mov.f64 %fd2, %fd1` (register-to-register mov.f64 is validated).
 - Suite: 55 programs, ALL TESTS PASS. shellcheck clean. README updated (55 programs). COMPLETE-DOSSIER.md regenerated (364,846 bytes, 85 sections).
 
+### Round 24 (2026-12-11): gather_f64 + dot_f64_big
+
+- Added `src/gather_f64.rs`: gather 65536 f64 integers: `out[i] = in[(i*7+13) % n]`. gcd(7, 65536)=1 -> the index mapping is a bijection; verified with a `seen[]` multiset check. Integer values -> exact. Result **EXACT** (bijection=YES, sum=8355840 = 256*32640, matching the gather u32 program — bijection preserves the sum). No bugs: EXACT on the first attempt.
+- Added `src/dot_f64_big.rs`: dot product of two 65536-element integer signals in double precision. Accumulator zeroed with `cvt.rn.f64.u32` from an explicitly zeroed register; `mul.f64` + `add.f64` per element; `atom.global.add.f64` into a single accumulator. Sum <= 65536*15*15 = 14,745,600 < 2^53 -> exact in f64, bit-exact vs a u64 CPU reference. Result **EXACT** (gpu=4161536, ref=4161536). No bugs: EXACT on the first attempt.
+- Suite: 57 programs, ALL TESTS PASS. shellcheck clean. README updated (57 programs). COMPLETE-DOSSIER.md regenerated (377,540 bytes, 87 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

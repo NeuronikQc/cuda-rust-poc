@@ -66,6 +66,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/bitonic_f64_512.rs`](src/bitonic_f64_512.rs) | Bitonic sort of 512 f64 elements (dynamic k/j loop, `setp.lt.f64`+`selp.f64`, `bar.sync`, exact) | **EXACT** |
 | [`src/transpose_f64_padded.rs`](src/transpose_f64_padded.rs) | Transpose 256×256 f64 matrix with row stride 272 padding (bank-conflict avoidance, integer → exact) | **EXACT** |
 | [`src/reduce_f64_minmax.rs`](src/reduce_f64_minmax.rs) | Min/max of 65536 f64 integers (per-block min/max + single-thread final reduce, `setp.lt.f64`+`selp.f64`, exact) | **EXACT** |
+| [`src/gather_f64.rs`](src/gather_f64.rs) | Gather 65536 f64 integers `out[i]=in[(i·7+13)%n]` (gcd(7,65536)=1 → bijection via `seen[]`, integer → exact) | **EXACT** (bijection) |
+| [`src/dot_f64_big.rs`](src/dot_f64_big.rs) | Dot product of two 65536-element integer signals in f64 (`mul.f64`+`add.f64`, `atom.global.add.f64`, exact < 2⁵³) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -123,7 +125,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 55 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 57 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
