@@ -497,6 +497,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/prod_wrap_u32.rs`: product mod 2³² (natural u32 wraparound) of a u32 array via `mul.lo.u32`, single-thread sequential loop. All-odd values 1..255 → non-trivial odd result. Result **EXACT** (out[0]=2805071873). Zero warnings.
 - Suite: 139 programs, ALL TESTS PASS (140 OK lines). shellcheck clean. README updated (139 programs). COMPLETE-DOSSIER.md regenerated (845,454 bytes, 169 sections).
 
+### Round 66 (2026-12-12): fma_f32 + poly_f32
+
+- Added `src/fma_f32.rs`: out[i] = a[i]·b[i] + c[i] via `fma.rn.f32` (fused multiply-add). Integer-valued 0..255 → exact. Result **EXACT** (out[0]=80, all_exact=true). Zero warnings. (First draft used %d8/%d9 with only %d<8> declared → register-out-of-range load error 218; fixed by declaring %d<12>.)
+- Added `src/poly_f32.rs`: evaluate p(x)=x²+x+1 via Horner (x+1)x+1 using `fma.rn.f32`. 1.0 built from IEEE-754 bit pattern 0x3F800000 (=1065353216) via `mov.u32`+`mov.b32`. Integer x 0..255 → exact. Result **EXACT** (out[0]=1, all_exact=true). Zero warnings. (First draft's Horner chain was mathematically wrong; rewritten correctly.)
+- Suite: 141 programs, ALL TESTS PASS (142 OK lines). shellcheck clean. README updated (141 programs). COMPLETE-DOSSIER.md regenerated (855,446 bytes, 171 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

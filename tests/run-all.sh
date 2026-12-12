@@ -164,6 +164,8 @@ expect clamp_f32         "Clamp_f32 check: EXACT"
 expect minmax_f32        "Minmax_f32 check: EXACT"
 expect sum_f32           "Sum_f32 check: EXACT"
 expect prod_wrap_u32     "Prod_wrap_u32 check: EXACT"
+expect fma_f32           "Fma_f32 check: EXACT"
+expect poly_f32          "Poly_f32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
