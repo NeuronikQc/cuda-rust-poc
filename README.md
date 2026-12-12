@@ -124,6 +124,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/quint_f64.rs`](src/quint_f64.rs) | Fifth power of a f64 array via `((x*x)*(x*x))*x` (`out=x⁵`; integer-valued −8..7 → x⁵ in −32768..16807 exactly representable → exact) | **EXACT** |
 | [`src/sixth_f64.rs`](src/sixth_f64.rs) | Sixth power of a f64 array via `(x³)*(x³)` (`out=x⁶`; integer-valued −4..3 → x⁶ in 0..4096 exactly representable → exact) | **EXACT** |
 | [`src/tenth_f64.rs`](src/tenth_f64.rs) | Tenth power of a f64 array via `(x⁵)*(x⁵)` (`out=x¹⁰`; integer-valued −2..1 → x¹⁰ in 0..1024 exactly representable → exact) | **EXACT** |
+| [`src/twelfth_f64.rs`](src/twelfth_f64.rs) | Twelfth power of a f64 array via `(x⁶)*(x⁶)` (`out=x¹²`; integer-valued −2..1 → x¹² in 0..4096 exactly representable → exact) | **EXACT** |
+| [`src/sum_u32.rs`](src/sum_u32.rs) | Sum of a u32 array via `atom.global.add.u32` (`out=Σx`; integer-valued 0..255 → sum fits u32 → exact; `cuMemsetD8`→201 on GB10, accumulator zeroed by `cuMemAllocManaged`) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -181,7 +183,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 113 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 115 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

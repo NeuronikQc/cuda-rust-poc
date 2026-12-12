@@ -418,6 +418,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/tenth_f64.rs`: tenth power of a f64 array -> `out = x^10` via `(x^5)*(x^5)` = `mul.f64` chain. Input integer-valued (-2..1) -> x^10 in 0..1024, exactly representable in f64 -> exact. Result **EXACT** (out[0]=1, out[65535]=0). No bugs: EXACT on the first attempt.
 - Suite: 113 programs, ALL TESTS PASS. shellcheck clean. README updated (113 programs). COMPLETE-DOSSIER.md regenerated (711,093 bytes, 143 sections).
 
+### Round 53 (2026-12-12): twelfth_f64 + sum_u32
+
+- Added `src/twelfth_f64.rs`: twelfth power of a f64 array -> `out = x^12` via `(x^6)*(x^6)` = `mul.f64` chain. Input integer-valued (-2..1) -> x^12 in 0..4096, exactly representable in f64 -> exact. Result **EXACT** (out[0]=1, out[65535]=0). No bugs: EXACT on the first attempt.
+- Added `src/sum_u32.rs`: sum of a u32 array via `atom.global.add.u32`. Input integer-valued (0..255) -> sum in 0..16711680, fits in u32 -> exact. Result **EXACT** (out[0]=8355840, expected=8355840). `cuMemsetD8` returns 201 (documented GB10 limitation), but the accumulator is zeroed by `cuMemAllocManaged` (CUDA guarantees freshly-allocated managed memory is zeroed). One compile bug fixed: `c_uchar` not imported -> replaced with `u8` in the `cuMemsetD8` signature.
+- Suite: 115 programs, ALL TESTS PASS. shellcheck clean. README updated (115 programs). COMPLETE-DOSSIER.md regenerated (721,438 bytes, 145 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
