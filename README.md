@@ -152,6 +152,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/prod_wrap_u32.rs`](src/prod_wrap_u32.rs) | Product mod 2³² (natural u32 wraparound) of a u32 array via `mul.lo.u32`, single-thread sequential loop (all-odd values 1..255 → non-trivial odd result) | **EXACT** |
 | [`src/fma_f32.rs`](src/fma_f32.rs) | out[i] = a[i]·b[i] + c[i] via `fma.rn.f32` (fused multiply-add; integer-valued 0..255 → exact) | **EXACT** |
 | [`src/poly_f32.rs`](src/poly_f32.rs) | Evaluate p(x)=x²+x+1 via Horner (x+1)x+1 using `fma.rn.f32` (1.0 built from IEEE-754 bit pattern 0x3F800000; integer x 0..255 → exact) | **EXACT** |
+| [`src/gcd_u32.rs`](src/gcd_u32.rs) | gcd of a[i],b[i] via subtraction-based Euclidean algorithm (`sub.u32` + `setp`; values 1..256 → correct) | **EXACT** |
+| [`src/fib_u32.rs`](src/fib_u32.rs) | First n Fibonacci numbers mod 2³² via iterative `add.u32` (single-thread sequential loop; out[10]=55=fib(10) → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -209,7 +211,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 141 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 143 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

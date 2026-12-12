@@ -503,6 +503,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/poly_f32.rs`: evaluate p(x)=x²+x+1 via Horner (x+1)x+1 using `fma.rn.f32`. 1.0 built from IEEE-754 bit pattern 0x3F800000 (=1065353216) via `mov.u32`+`mov.b32`. Integer x 0..255 → exact. Result **EXACT** (out[0]=1, all_exact=true). Zero warnings. (First draft's Horner chain was mathematically wrong; rewritten correctly.)
 - Suite: 141 programs, ALL TESTS PASS (142 OK lines). shellcheck clean. README updated (141 programs). COMPLETE-DOSSIER.md regenerated (855,446 bytes, 171 sections).
 
+### Round 67 (2026-12-12): gcd_u32 + fib_u32
+
+- Added `src/gcd_u32.rs`: gcd of a[i],b[i] via subtraction-based Euclidean algorithm (`sub.u32` + `setp`). Values 1..256 → correct. Result **EXACT** (out[0]=6, all_exact=true). Zero warnings.
+- Added `src/fib_u32.rs`: first n Fibonacci numbers mod 2³² via iterative `add.u32` (single-thread sequential loop). Result **EXACT** (out[0]=0, out[10]=55=fib(10), out[n-1]=3091400418=fib(65535) mod 2³², all_exact=true). Zero warnings.
+- Both first drafts had bugs (gcd: Rust semicolon in gcd fn + undefined END: label; fib: undefined END: label → load error 218). Fixed by restructuring to a single `END:` label and removing the stray semicolon.
+- Suite: 143 programs, ALL TESTS PASS (144 OK lines). shellcheck clean. README updated (143 programs). COMPLETE-DOSSIER.md regenerated (864,794 bytes, 173 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
