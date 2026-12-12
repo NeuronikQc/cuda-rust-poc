@@ -394,6 +394,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/cube_f64.rs`: cube a f64 array -> `out = x * x * x` via `mul.f64` + `mul.f64`. Input integer-valued (-32..31) -> x^3 in -32768..29791, exactly representable in f64 -> exact. Result **EXACT** (out[0]=-9261, out[65535]=216). No bugs: EXACT on the first attempt.
 - Suite: 105 programs, ALL TESTS PASS. shellcheck clean. README updated (105 programs). COMPLETE-DOSSIER.md regenerated (670,606 bytes, 135 sections).
 
+### Round 49 (2026-12-12): quad_f64 + sub_f64
+
+- Added `src/quad_f64.rs`: quad a f64 array -> `out = x*x*x*x` via `(x*x)*(x*x)` = `mul.f64` + `mul.f64`. Input integer-valued (-16..15) -> x^4 in 0..65536, exactly representable in f64 -> exact. Result **EXACT** (out[0]=625, out[65535]=10000). No bugs: EXACT on the first attempt.
+- Added `src/sub_f64.rs`: subtract b from a -> `out = a - b` via `sub.f64`. Input integer-valued (-128..127) -> a-b in -255..255, exactly representable in f64 -> exact. Result **EXACT** (out[0]=4, out[65535]=20). No bugs: EXACT on the first attempt.
+- Suite: 107 programs, ALL TESTS PASS. shellcheck clean. README updated (107 programs). COMPLETE-DOSSIER.md regenerated (680,699 bytes, 137 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
