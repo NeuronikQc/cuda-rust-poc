@@ -122,6 +122,8 @@ expect step_f64          "Step_f64 check: EXACT"
 expect eq_f64            "Eq_f64 check: EXACT"
 expect ne_f64            "Ne_f64 check: EXACT"
 expect lt_f64            "Lt_f64 check: EXACT"
+expect gt_f64            "Gt_f64 check: EXACT"
+expect le_f64            "Le_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
