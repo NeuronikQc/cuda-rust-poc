@@ -122,6 +122,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/mul_f64.rs`](src/mul_f64.rs) | Multiply two f64 arrays via `mul.f64` (`out=a×b`; integer-valued −16..15 → a×b in −240..225 exactly representable → exact) | **EXACT** |
 | [`src/half_f64.rs`](src/half_f64.rs) | Half a f64 array via `mul.f64` with 0.5 (0.5 via bit pattern `mov.u64`+`mov.b64`; integer-valued −128..127 → x·0.5 exactly representable → exact) | **EXACT** |
 | [`src/quint_f64.rs`](src/quint_f64.rs) | Fifth power of a f64 array via `((x*x)*(x*x))*x` (`out=x⁵`; integer-valued −8..7 → x⁵ in −32768..16807 exactly representable → exact) | **EXACT** |
+| [`src/sixth_f64.rs`](src/sixth_f64.rs) | Sixth power of a f64 array via `(x³)*(x³)` (`out=x⁶`; integer-valued −4..3 → x⁶ in 0..4096 exactly representable → exact) | **EXACT** |
+| [`src/tenth_f64.rs`](src/tenth_f64.rs) | Tenth power of a f64 array via `(x⁵)*(x⁵)` (`out=x¹⁰`; integer-valued −2..1 → x¹⁰ in 0..1024 exactly representable → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -179,7 +181,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 111 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 113 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

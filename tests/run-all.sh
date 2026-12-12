@@ -136,6 +136,8 @@ expect add_f64           "Add_f64 check: EXACT"
 expect mul_f64           "Mul_f64 check: EXACT"
 expect half_f64          "Half_f64 check: EXACT"
 expect quint_f64         "Quint_f64 check: EXACT"
+expect sixth_f64         "Sixth_f64 check: EXACT"
+expect tenth_f64         "Tenth_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

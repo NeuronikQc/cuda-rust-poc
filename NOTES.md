@@ -412,6 +412,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/quint_f64.rs`: fifth power of a f64 array -> `out = x^5` via `((x*x)*(x*x))*x` = `mul.f64` chain. Input integer-valued (-8..7) -> x^5 in -32768..16807, exactly representable in f64 -> exact. Result **EXACT** (out[0]=243, out[65535]=-32). No bugs: EXACT on the first attempt.
 - Suite: 111 programs, ALL TESTS PASS. shellcheck clean. README updated (111 programs). COMPLETE-DOSSIER.md regenerated (700,933 bytes, 141 sections).
 
+### Round 52 (2026-12-12): sixth_f64 + tenth_f64
+
+- Added `src/sixth_f64.rs`: sixth power of a f64 array -> `out = x^6` via `(x^3)*(x^3)` = `mul.f64` chain. Input integer-valued (-4..3) -> x^6 in 0..4096, exactly representable in f64 -> exact. Result **EXACT** (out[0]=1, out[65535]=64). No bugs: EXACT on the first attempt.
+- Added `src/tenth_f64.rs`: tenth power of a f64 array -> `out = x^10` via `(x^5)*(x^5)` = `mul.f64` chain. Input integer-valued (-2..1) -> x^10 in 0..1024, exactly representable in f64 -> exact. Result **EXACT** (out[0]=1, out[65535]=0). No bugs: EXACT on the first attempt.
+- Suite: 113 programs, ALL TESTS PASS. shellcheck clean. README updated (113 programs). COMPLETE-DOSSIER.md regenerated (711,093 bytes, 143 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
