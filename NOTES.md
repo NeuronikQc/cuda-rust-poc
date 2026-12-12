@@ -436,6 +436,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/prod_u32.rs`: product of a u32 array via a sequential per-thread loop (`out = Πx`). Input integer-valued (1..3), N=16 -> product in 1..3^16 = 43046721, fits u32 -> exact. Result **EXACT** (out[0]=23328, expected=23328). One compile/runtime bug fixed: the first PTX draft forgot to add the base pointer `in` to the load address (`ld.global.u32 %r3, [%d1]` used `%d1 = %r1*4` instead of `in + %r1*4`), causing `cuCtxSynchronize: 700`; fixed by loading `in` via `ld.param.u64` and computing `add.u64 %d3, %d1, %d2`.
 - Suite: 119 programs, ALL TESTS PASS. shellcheck clean. README updated (119 programs). COMPLETE-DOSSIER.md regenerated (745,730 bytes, 149 sections).
 
+### Round 56 (2026-12-12): max_u64 + min_u64
+
+- Added `src/max_u64.rs`: max of a u64 array via `atom.global.max.u64`. Input integer-valued (0..255) -> max is exact (accumulator zeroed by `cuMemAllocManaged`, max of non-negative values). Result **EXACT** (out[0]=255, expected=255). No bugs: EXACT on the first attempt.
+- Added `src/min_u64.rs`: min of a u64 array via `atom.global.min.u64`. Accumulator initialized to u64::MAX via a kernel (`init_max_u64`) using `mov.u64 %d, 18446744073709551615` — **new lesson**: `mov.u64` with immediate works for initializing a u64 accumulator. Input integer-valued (0..255) -> min is exact. Result **EXACT** (out[0]=0, expected=0). No bugs: EXACT on the first attempt.
+- Suite: 121 programs, ALL TESTS PASS. shellcheck clean. README updated (121 programs). COMPLETE-DOSSIER.md regenerated (756,961 bytes, 151 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

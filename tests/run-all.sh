@@ -144,6 +144,8 @@ expect max_u32           "Max_u32 check: EXACT"
 expect prefix_u32        "Prefix_u32 check: EXACT"
 expect min_u32           "Min_u32 check: EXACT"
 expect prod_u32          "Prod_u32 check: EXACT"
+expect max_u64           "Max_u64 check: EXACT"
+expect min_u64           "Min_u64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
