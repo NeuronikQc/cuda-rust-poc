@@ -158,6 +158,8 @@ expect sign_i32          "Sign_i32 check: EXACT"
 expect abs_i32           "Abs_i32 check: EXACT"
 expect parity_u32        "Parity_u32 check: EXACT"
 expect swap_bytes_u32    "Swap_bytes_u32 check: EXACT"
+expect ctz_u32           "Ctz_u32 check: EXACT"
+expect avg_u32           "Avg_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

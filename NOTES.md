@@ -479,6 +479,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Chose both over f32 min/max via atom because f32 atom min/max were not previously validated (kept this round to validated-instruction-only additions).
 - Suite: 133 programs, ALL TESTS PASS (134 OK lines). shellcheck clean. README updated (133 programs). COMPLETE-DOSSIER.md regenerated (817,430 bytes, 163 sections).
 
+### Round 63 (2026-12-12): ctz_u32 + avg_u32
+
+- Added `src/ctz_u32.rs`: count trailing zeros (ctz) of a u32 array via a `setp`/`and`/`shr` loop (`ctz(0)=32`, `ctz(odd)=0`, `ctz(2^k)=k`). Input 0..65535 → exact. Result **EXACT** (out[0]=32, all_exact=true). Zero warnings.
+- Added `src/avg_u32.rs`: average = sum÷n of a u32 array via `div.u32` (single-thread sequential loop; integer division truncated). Values 0..255, n=65536 → sum fits u32 → exact. Result **EXACT** (out[0]=127 = 8355840÷65536). Zero warnings.
+- Suite: 135 programs, ALL TESTS PASS (136 OK lines). shellcheck clean. README updated (135 programs). COMPLETE-DOSSIER.md regenerated (826,684 bytes, 165 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
