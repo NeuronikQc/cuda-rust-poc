@@ -406,6 +406,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/mul_f64.rs`: multiply two f64 arrays -> `out = a * b` via `mul.f64`. Input integer-valued (-16..15) -> a*b in -240..225, exactly representable in f64 -> exact. Result **EXACT** (out[0]=45, out[65535]=-20). No bugs: EXACT on the first attempt.
 - Suite: 109 programs, ALL TESTS PASS. shellcheck clean. README updated (109 programs). COMPLETE-DOSSIER.md regenerated (691,034 bytes, 139 sections).
 
+### Round 51 (2026-12-12): half_f64 + quint_f64
+
+- Added `src/half_f64.rs`: half a f64 array -> `out = x * 0.5` via `mul.f64` with 0.5. **0.5 constructed via bit pattern** (`mov.u64 %d, 0x3FE0000000000000` + `mov.b64 %f, %d`) — **new lesson**: `mov.u64` with immediate + `mov.b64` works for constructing f64 constants via IEEE 754 bit patterns. Input integer-valued (-128..127) -> x*0.5 in -64..63.5, exactly representable in f64 -> exact. Result **EXACT** (out[0]=-58.5, out[65535]=51). No bugs: EXACT on the first attempt.
+- Added `src/quint_f64.rs`: fifth power of a f64 array -> `out = x^5` via `((x*x)*(x*x))*x` = `mul.f64` chain. Input integer-valued (-8..7) -> x^5 in -32768..16807, exactly representable in f64 -> exact. Result **EXACT** (out[0]=243, out[65535]=-32). No bugs: EXACT on the first attempt.
+- Suite: 111 programs, ALL TESTS PASS. shellcheck clean. README updated (111 programs). COMPLETE-DOSSIER.md regenerated (700,933 bytes, 141 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
