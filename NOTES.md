@@ -460,6 +460,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/sum_u64.rs`: sum of a u64 array via `atom.global.add.u64` with .u64 source (validated; .u32 source is rejected). Values 0..255, max sum 65536·255=16711680, fits u64 → exact. Result **EXACT** (out[0]=8355840, expected=8355840). Zero warnings.
 - Suite: 127 programs, ALL TESTS PASS (128 OK lines). shellcheck clean. README updated (127 programs). COMPLETE-DOSSIER.md regenerated (788,515 bytes, 157 sections).
 
+### Round 60 (2026-12-12): rot_u32 + prefix_u64
+
+- Added `src/rot_u32.rs`: rotate-left a u32 array by k bits via `shl.b32`+`shr.b32`+`or.b32` (`rotl(x,k)=(x<<k)|(x>>(32-k))`; k=7 fixed). Result **EXACT** (out[0]=1408, all_exact=true). Zero warnings.
+- Added `src/prefix_u64.rs`: prefix sum of a u64 array via Hillis-Steele scan (global memory + `bar.sync`, single block n=256). **Bug found and fixed**: the first draft had no `bar.sync` between the copy step and the scan loop, causing a race condition (MISMATCH, all_exact=false, out[n-1] happened to match the total). Adding `bar.sync 0` after the copy fixed it. Result **EXACT** (out[n-1]=32640, all_exact=true), consistent across 3 runs. **New lesson: a `bar.sync` is required between a copy step and a subsequent in-place scan to avoid a race.**
+- Suite: 129 programs, ALL TESTS PASS (130 OK lines). shellcheck clean. README updated (129 programs). COMPLETE-DOSSIER.md regenerated (798,231 bytes, 159 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

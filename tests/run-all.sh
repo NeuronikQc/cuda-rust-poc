@@ -152,6 +152,8 @@ expect matvec_u32        "Matvec_u32 check: EXACT"
 expect clamp_u32         "Clamp_u32 check: EXACT"
 expect dot_u32           "Dot_u32 check: EXACT"
 expect sum_u64           "Sum_u64 check: EXACT"
+expect rot_u32           "Rot_u32 check: EXACT"
+expect prefix_u64        "Prefix_u64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

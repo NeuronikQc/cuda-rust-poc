@@ -138,6 +138,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/clamp_u32.rs`](src/clamp_u32.rs) | Clamp a u32 array to [lo,hi] via `setp`+`selp` (`clamp(x,lo,hi)=min(max(x,lo),hi)`; `selp.type d,a,b,p` returns a when p true; integer-valued 0..999, lo=100 hi=900 → exact) | **EXACT** |
 | [`src/dot_u32.rs`](src/dot_u32.rs) | Dot product of two u32 arrays via `atom.global.add.u32` (`out=Σa[i]·b[i]`; values 0..2, products 0..4, max sum 65536·4=262144 fits u32 → exact) | **EXACT** |
 | [`src/sum_u64.rs`](src/sum_u64.rs) | Sum of a u64 array via `atom.global.add.u64` with .u64 source (validated; values 0..255, max sum 65536·255=16711680 fits u64 → exact; accumulator zeroed by `cuMemAllocManaged`) | **EXACT** |
+| [`src/rot_u32.rs`](src/rot_u32.rs) | Rotate-left a u32 array by k bits via `shl.b32`+`shr.b32`+`or.b32` (`rotl(x,k)=(x<<k)｜(x>>(32-k))`; k=7 fixed; bit-exact) | **EXACT** |
+| [`src/prefix_u64.rs`](src/prefix_u64.rs) | Prefix sum of a u64 array via Hillis-Steele scan (global memory + `bar.sync`, single block n=256; **`bar.sync` required between the copy step and the scan to avoid a race**); values 0..255 → exact | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -195,7 +197,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 127 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 129 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
