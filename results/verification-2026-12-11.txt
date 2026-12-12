@@ -1,5 +1,5 @@
 # Complete verification of the CUDA-Rust POC
-Date: 2026-12-12T01:18:23Z
+Date: 2026-12-12T01:28:41Z
 Host: Linux gx10-04c1 7.0.0-1027-nvidia #28~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  3 01:49:45 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
 rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
 GPU: NVIDIA GB10
@@ -794,6 +794,22 @@ warning: 3 warnings emitted
 
 rustc -O src/max2_f64.rs -> bin/max2_f64
 rustc -O src/max3_f64.rs -> bin/max3_f64
+rustc -O src/max_u32.rs -> bin/max_u32
+warning: unnecessary parentheses around assigned value
+  --> src/max_u32.rs:39:45
+   |
+39 |         for i in 0..n as usize { input[i] = ((i as u32 * 37 + 11) % 256); }
+   |                                             ^                          ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+39 -         for i in 0..n as usize { input[i] = ((i as u32 * 37 + 11) % 256); }
+39 +         for i in 0..n as usize { input[i] = (i as u32 * 37 + 11) % 256; }
+   |
+
+warning: 1 warning emitted
+
 rustc -O src/memtest.rs -> bin/memtest
 warning: function `cuPointerSetAttribute` is never used
   --> src/memtest.rs:11:8
@@ -856,6 +872,34 @@ warning: variable `pbufB` should have a snake case name
 warning: 6 warnings emitted
 
 rustc -O src/prefix_f64_multiblock.rs -> bin/prefix_f64_multiblock
+rustc -O src/prefix_u32.rs -> bin/prefix_u32
+warning: unnecessary parentheses around assigned value
+  --> src/prefix_u32.rs:37:43
+   |
+37 |         for i in 0..n as usize { buf[i] = ((i as u32 * 37 + 11) % 256); }
+   |                                           ^                          ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+37 -         for i in 0..n as usize { buf[i] = ((i as u32 * 37 + 11) % 256); }
+37 +         for i in 0..n as usize { buf[i] = (i as u32 * 37 + 11) % 256; }
+   |
+
+warning: unnecessary parentheses around method argument
+  --> src/prefix_u32.rs:48:65
+   |
+48 |         for i in 0..n as usize { running = running.wrapping_add(((i as u32 * 37 + 11) % 256)); expected.push(running); }
+   |                                                                 ^                          ^
+   |
+help: remove these parentheses
+   |
+48 -         for i in 0..n as usize { running = running.wrapping_add(((i as u32 * 37 + 11) % 256)); expected.push(running); }
+48 +         for i in 0..n as usize { running = running.wrapping_add((i as u32 * 37 + 11) % 256); expected.push(running); }
+   |
+
+warning: 2 warnings emitted
+
 rustc -O src/quad_f64.rs -> bin/quad_f64
 rustc -O src/quint_f64.rs -> bin/quint_f64
 rustc -O src/reduce2level_f64.rs -> bin/reduce2level_f64
@@ -1090,7 +1134,7 @@ rustc -O src/twelfth_f64.rs -> bin/twelfth_f64
 rustc -O src/verify.rs -> bin/verify
 rustc -O src/xorshift32.rs -> bin/xorshift32
 rustc -O src/zerocopy.rs -> bin/zerocopy
-OK: 117 binaries in bin/
+OK: 119 binaries in bin/
 --- managed (exit 0, attempt 1) ---
 AllocManaged C: 0
 cuLaunchKernel: 0
@@ -1100,16 +1144,16 @@ sample c[17]=51 c[100]=300
 OK: 'RESULT: c=a+b over 16384 floats: YES' found in managed
 --- verify (exit 0, attempt 1) ---
 cuCtxSynchronize: 0 (after JIT)
-JIT time: 0.093 ms
+JIT time: 0.211 ms
 c[0]=0 c[1]=3 c[100]=300 c[1048575]=3145725
 Exact result: YES
-Steady: launch=0 sync=0 time=0.020 ms/launch
+Steady: launch=0 sync=0 time=0.031 ms/launch
 OK: 'Exact result: YES' found in verify
 --- bench (exit 0, attempt 1) ---
-JIT first launch: 1.312 ms
-Steady-state (10 launches): 0.119 ms/launch
+JIT first launch: 1.271 ms
+Steady-state (10 launches): 0.095 ms/launch
 Exact result: YES
-Effective throughput: 105447.6 GB/s (traffic 12.58 MB/launch)
+Effective throughput: 132906.5 GB/s (traffic 12.58 MB/launch)
 OK: 'Exact result: YES' found in bench
 --- saxpy (exit 0, attempt 1) ---
 AllocManaged a: 0
@@ -1155,9 +1199,9 @@ Sum of squares: 93822844764160 expected 93822844764160 OK
 OK: 'Sum of squares: 93822844764160 expected 93822844764160 OK' found in sum_squares
 --- bandwidth (exit 0, attempt 1) ---
 Buffer: 64 MB per buffer (src and dst)
-JIT first launch: 0.942 ms
-Steady-state (5 launches): 0.849 ms/launch
-Effective bandwidth: 147.3 GB/s (read+write traffic 128 MB/launch)
+JIT first launch: 0.947 ms
+Steady-state (5 launches): 1.110 ms/launch
+Effective bandwidth: 112.6 GB/s (read+write traffic 128 MB/launch)
 Copy verified: YES
 OK: 'Copy verified: YES' found in bandwidth
 --- scan (exit 0, attempt 1) ---
@@ -1852,22 +1896,36 @@ cuLaunchKernel: 0
 cuCtxSynchronize: 0
 Sum_u32 check: EXACT (out[0]=8355840 expected=8355840)
 OK: 'Sum_u32 check: EXACT' found in sum_u32
+--- max_u32 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Max_u32 check: EXACT (out[0]=255 expected=255)
+OK: 'Max_u32 check: EXACT' found in max_u32
+--- prefix_u32 (exit 0, attempt 1) ---
+cuModuleGetFunction: 0
+AllocManaged: 0
+cuLaunchKernel: 0
+cuCtxSynchronize: 0
+Prefix_u32 check: EXACT (buf[0]=11 buf[255]=32640)
+OK: 'Prefix_u32 check: EXACT' found in prefix_u32
 --- softmax (exit 0, attempt 1) ---
 launch exp: 0
 sync exp: 0
 launch div: 0
 sync div: 0
-Softmax check: OK (max relative error 1.81e-6, tolerance 1e-4)
+Softmax check: OK (max relative error 2.39e-6, tolerance 1e-4)
 OK: 'Softmax check: OK' found in softmax
 --- diag (exit 0, attempt 1) ---
-cuDevicePrimaryCtxRetain: 0 ctx=0xad28bfa2d400
+cuDevicePrimaryCtxRetain: 0 ctx=0xb62f79c22400
 cuCtxSetCurrent: 0
-cuCtxGetCurrent: 0 cur=0xad28bfa2d400
+cuCtxGetCurrent: 0 cur=0xb62f79c22400
 cuCtxGetDevice: 0 d=0
 cuMemAlloc(1KiB): 201 p=0x0
 OK: 'cuInit: 0' found in diag
 --- memtest (exit 0, attempt 1) ---
-cuMemAllocManaged: 0 p=0xe05b80000000
+cuMemAllocManaged: 0 p=0xeee180000000
 cuMemcpyHtoD: 201
 cuMemcpyDtoH: 201 dst[0]=0 dst[1023]=0
 cuMemHostAlloc: 0 h=0x32ee00000

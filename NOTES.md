@@ -424,6 +424,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/sum_u32.rs`: sum of a u32 array via `atom.global.add.u32`. Input integer-valued (0..255) -> sum in 0..16711680, fits in u32 -> exact. Result **EXACT** (out[0]=8355840, expected=8355840). `cuMemsetD8` returns 201 (documented GB10 limitation), but the accumulator is zeroed by `cuMemAllocManaged` (CUDA guarantees freshly-allocated managed memory is zeroed). One compile bug fixed: `c_uchar` not imported -> replaced with `u8` in the `cuMemsetD8` signature.
 - Suite: 115 programs, ALL TESTS PASS. shellcheck clean. README updated (115 programs). COMPLETE-DOSSIER.md regenerated (721,438 bytes, 145 sections).
 
+### Round 54 (2026-12-12): max_u32 + prefix_u32
+
+- Added `src/max_u32.rs`: max of a u32 array via `atom.global.max.u32`. Input integer-valued (0..255) -> max is exact (accumulator zeroed by `cuMemAllocManaged`, max of non-negative values). Result **EXACT** (out[0]=255, expected=255). No bugs: EXACT on the first attempt.
+- Added `src/prefix_u32.rs`: inclusive prefix sum of a u32 array via Hillis-Steele scan in global memory (single block, offsets 1..128, `bar.sync 0` between offsets). Input integer-valued (0..255) -> prefix sum in 0..16711680, fits u32 -> exact. Result **EXACT** (buf[0]=11, buf[255]=32640). No bugs: EXACT on the first attempt. **New lesson**: Hillis-Steele scan with global memory + `bar.sync 0` works for a single block (global memory register offsets are fine; only shared-mem symbolic-name+offset `[smem+%rN]` is rejected).
+- Suite: 117 programs, ALL TESTS PASS. shellcheck clean. README updated (117 programs). COMPLETE-DOSSIER.md regenerated (734,535 bytes, 147 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

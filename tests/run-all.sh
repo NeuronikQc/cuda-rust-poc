@@ -140,6 +140,8 @@ expect sixth_f64         "Sixth_f64 check: EXACT"
 expect tenth_f64         "Tenth_f64 check: EXACT"
 expect twelfth_f64       "Twelfth_f64 check: EXACT"
 expect sum_u32           "Sum_u32 check: EXACT"
+expect max_u32           "Max_u32 check: EXACT"
+expect prefix_u32        "Prefix_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
