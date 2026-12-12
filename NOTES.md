@@ -381,6 +381,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/neg_f64.rs`: negation of a f64 array -> `out = -x`. `neg = 0.0 - x` via `sub.f64(zero, x)`. `0.0` via `sub.f64(x, x)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=117, out[65535]=-102). No bugs: EXACT on the first attempt.
 - Suite: 101 programs, ALL TESTS PASS. shellcheck clean. README updated (101 programs). COMPLETE-DOSSIER.md regenerated (650,702 bytes, 131 sections).
 
+### Round 47 (2026-12-12): double_f64 + square_f64 (recip_f64 rejected)
+
+- Added `src/double_f64.rs`: double a f64 array -> `out = 2 * x` via `add.f64(x, x)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=-234, out[65535]=204). No bugs: EXACT on the first attempt.
+- Added `src/square_f64.rs`: square a f64 array -> `out = x * x` via `mul.f64` (validated). Input integer-valued (-128..127) -> x*x in 0..16384, exactly representable in f64 -> exact. Result **EXACT** (out[0]=13689, out[65535]=10404). No bugs: EXACT on the first attempt.
+- **REJECTED**: `src/recip_f64.rs` (reciprocal via `rcp.approx.f64`) — `cuModuleLoadData: 218`. **New lesson**: `rcp.approx.f64` is REJECTED; only `rcp.approx.f32` is validated. No f64 division/reciprocal instruction is validated. The recip_f64.rs file was deleted before commit (it was only created in this round, never committed). Replaced with `square_f64`.
+- Suite: 103 programs, ALL TESTS PASS. shellcheck clean. README updated (103 programs). COMPLETE-DOSSIER.md regenerated (660,497 bytes, 133 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
