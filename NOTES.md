@@ -400,6 +400,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/sub_f64.rs`: subtract b from a -> `out = a - b` via `sub.f64`. Input integer-valued (-128..127) -> a-b in -255..255, exactly representable in f64 -> exact. Result **EXACT** (out[0]=4, out[65535]=20). No bugs: EXACT on the first attempt.
 - Suite: 107 programs, ALL TESTS PASS. shellcheck clean. README updated (107 programs). COMPLETE-DOSSIER.md regenerated (680,699 bytes, 137 sections).
 
+### Round 50 (2026-12-12): add_f64 + mul_f64
+
+- Added `src/add_f64.rs`: add two f64 arrays -> `out = a + b` via `add.f64`. Input integer-valued (-128..127) -> a+b in -256..254, exactly representable in f64 -> exact. Result **EXACT** (out[0]=-238, out[65535]=184). No bugs: EXACT on the first attempt.
+- Added `src/mul_f64.rs`: multiply two f64 arrays -> `out = a * b` via `mul.f64`. Input integer-valued (-16..15) -> a*b in -240..225, exactly representable in f64 -> exact. Result **EXACT** (out[0]=45, out[65535]=-20). No bugs: EXACT on the first attempt.
+- Suite: 109 programs, ALL TESTS PASS. shellcheck clean. README updated (109 programs). COMPLETE-DOSSIER.md regenerated (691,034 bytes, 139 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
