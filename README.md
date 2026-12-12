@@ -146,6 +146,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/swap_bytes_u32.rs`](src/swap_bytes_u32.rs) | Byte-swap (bswap) of a u32 array via `and.b32`/`shl.b32`/`shr.b32`/`or.b32` (`bswap(x)=((x&0xFF)<<24)｜((x&0xFF00)<<8)｜((x&0xFF0000)>>8)｜((x&0xFF000000)>>24)`) | **EXACT** |
 | [`src/ctz_u32.rs`](src/ctz_u32.rs) | Count trailing zeros (ctz) of a u32 array via a `setp`/`and`/`shr` loop (`ctz(0)=32`, `ctz(odd)=0`, `ctz(2^k)=k`; input 0..65535 → exact) | **EXACT** |
 | [`src/avg_u32.rs`](src/avg_u32.rs) | Average = sum÷n of a u32 array via `div.u32` (single-thread sequential loop; integer division truncated; values 0..255, n=65536 → sum fits u32 → exact) | **EXACT** |
+| [`src/clamp_f32.rs`](src/clamp_f32.rs) | Clamp an f32 array to [lo, hi] via `min.f32`/`max.f32` (`clamp(x,lo,hi)=max(min(x,hi),lo)`; integer-valued 0..999, lo=100 hi=900 → exact) | **EXACT** |
+| [`src/minmax_f32.rs`](src/minmax_f32.rs) | Min and max of an f32 array via a single-thread sequential loop + `min.f32`/`max.f32` (integer-valued 0..255 → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -203,7 +205,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 135 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 137 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

@@ -485,6 +485,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/avg_u32.rs`: average = sum÷n of a u32 array via `div.u32` (single-thread sequential loop; integer division truncated). Values 0..255, n=65536 → sum fits u32 → exact. Result **EXACT** (out[0]=127 = 8355840÷65536). Zero warnings.
 - Suite: 135 programs, ALL TESTS PASS (136 OK lines). shellcheck clean. README updated (135 programs). COMPLETE-DOSSIER.md regenerated (826,684 bytes, 165 sections).
 
+### Round 64 (2026-12-12): clamp_f32 + minmax_f32
+
+- Added `src/clamp_f32.rs`: clamp an f32 array to [lo, hi] via `min.f32`/`max.f32` (`clamp(x,lo,hi)=max(min(x,hi),lo)`). Integer-valued 0..999, lo=100 hi=900 → exact. Result **EXACT** (out[0]=100, all_exact=true). Zero warnings.
+- Added `src/minmax_f32.rs`: min and max of an f32 array via a single-thread sequential loop + `min.f32`/`max.f32`. Integer-valued 0..255 → exact. Result **EXACT** (min=0, max=255). Zero warnings.
+- Suite: 137 programs, ALL TESTS PASS (138 OK lines). shellcheck clean. README updated (137 programs). COMPLETE-DOSSIER.md regenerated (836,701 bytes, 167 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

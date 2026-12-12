@@ -160,6 +160,8 @@ expect parity_u32        "Parity_u32 check: EXACT"
 expect swap_bytes_u32    "Swap_bytes_u32 check: EXACT"
 expect ctz_u32           "Ctz_u32 check: EXACT"
 expect avg_u32           "Avg_u32 check: EXACT"
+expect clamp_f32         "Clamp_f32 check: EXACT"
+expect minmax_f32        "Minmax_f32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
