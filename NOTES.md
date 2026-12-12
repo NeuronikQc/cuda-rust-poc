@@ -430,6 +430,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/prefix_u32.rs`: inclusive prefix sum of a u32 array via Hillis-Steele scan in global memory (single block, offsets 1..128, `bar.sync 0` between offsets). Input integer-valued (0..255) -> prefix sum in 0..16711680, fits u32 -> exact. Result **EXACT** (buf[0]=11, buf[255]=32640). No bugs: EXACT on the first attempt. **New lesson**: Hillis-Steele scan with global memory + `bar.sync 0` works for a single block (global memory register offsets are fine; only shared-mem symbolic-name+offset `[smem+%rN]` is rejected).
 - Suite: 117 programs, ALL TESTS PASS. shellcheck clean. README updated (117 programs). COMPLETE-DOSSIER.md regenerated (734,535 bytes, 147 sections).
 
+### Round 55 (2026-12-12): min_u32 + prod_u32
+
+- Added `src/min_u32.rs`: min of a u32 array via `atom.global.min.u32`. Accumulator initialized to u32::MAX via a kernel (`init_max_u32`) since `cuMemsetD8` returns 201 on GB10. Input integer-valued (0..255) -> min is exact. Result **EXACT** (out[0]=0, expected=0). No bugs: EXACT on the first attempt.
+- Added `src/prod_u32.rs`: product of a u32 array via a sequential per-thread loop (`out = Πx`). Input integer-valued (1..3), N=16 -> product in 1..3^16 = 43046721, fits u32 -> exact. Result **EXACT** (out[0]=23328, expected=23328). One compile/runtime bug fixed: the first PTX draft forgot to add the base pointer `in` to the load address (`ld.global.u32 %r3, [%d1]` used `%d1 = %r1*4` instead of `in + %r1*4`), causing `cuCtxSynchronize: 700`; fixed by loading `in` via `ld.param.u64` and computing `add.u64 %d3, %d1, %d2`.
+- Suite: 119 programs, ALL TESTS PASS. shellcheck clean. README updated (119 programs). COMPLETE-DOSSIER.md regenerated (745,730 bytes, 149 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
