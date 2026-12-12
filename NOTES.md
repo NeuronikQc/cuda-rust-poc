@@ -388,6 +388,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - **REJECTED**: `src/recip_f64.rs` (reciprocal via `rcp.approx.f64`) — `cuModuleLoadData: 218`. **New lesson**: `rcp.approx.f64` is REJECTED; only `rcp.approx.f32` is validated. No f64 division/reciprocal instruction is validated. The recip_f64.rs file was deleted before commit (it was only created in this round, never committed). Replaced with `square_f64`.
 - Suite: 103 programs, ALL TESTS PASS. shellcheck clean. README updated (103 programs). COMPLETE-DOSSIER.md regenerated (660,497 bytes, 133 sections).
 
+### Round 48 (2026-12-12): triple_f64 + cube_f64
+
+- Added `src/triple_f64.rs`: triple a f64 array -> `out = 3 * x` via `add.f64(x,x)` + `add.f64(x+x, x)`. Input integer-valued (-128..127) -> 3x in -384..381, exactly representable in f64 -> exact. Result **EXACT** (out[0]=-351, out[65535]=306). No bugs: EXACT on the first attempt.
+- Added `src/cube_f64.rs`: cube a f64 array -> `out = x * x * x` via `mul.f64` + `mul.f64`. Input integer-valued (-32..31) -> x^3 in -32768..29791, exactly representable in f64 -> exact. Result **EXACT** (out[0]=-9261, out[65535]=216). No bugs: EXACT on the first attempt.
+- Suite: 105 programs, ALL TESTS PASS. shellcheck clean. README updated (105 programs). COMPLETE-DOSSIER.md regenerated (670,606 bytes, 135 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

@@ -128,6 +128,8 @@ expect ge_f64            "Ge_f64 check: EXACT"
 expect neg_f64           "Neg_f64 check: EXACT"
 expect double_f64        "Double_f64 check: EXACT"
 expect square_f64        "Square_f64 check: EXACT"
+expect triple_f64        "Triple_f64 check: EXACT"
+expect cube_f64          "Cube_f64 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

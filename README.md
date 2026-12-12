@@ -114,6 +114,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/neg_f64.rs`](src/neg_f64.rs) | Negation of a f64 array via `sub.f64` (`neg=0−x`, `0.0` via `sub.f64(x,x)`; integer-valued → exact) | **EXACT** |
 | [`src/double_f64.rs`](src/double_f64.rs) | Double a f64 array via `add.f64(x,x)` (`out=2x`; integer-valued → exact) | **EXACT** |
 | [`src/square_f64.rs`](src/square_f64.rs) | Square a f64 array via `mul.f64(x,x)` (`out=x²`; integer-valued −128..127 → x² in 0..16384 exactly representable → exact) | **EXACT** |
+| [`src/triple_f64.rs`](src/triple_f64.rs) | Triple a f64 array via `add.f64(x,x)`+`add.f64(x+x,x)` (`out=3x`; integer-valued −128..127 → 3x in −384..381 exactly representable → exact) | **EXACT** |
+| [`src/cube_f64.rs`](src/cube_f64.rs) | Cube a f64 array via `mul.f64`+`mul.f64` (`out=x³`; integer-valued −32..31 → x³ in −32768..29791 exactly representable → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -171,7 +173,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 103 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 105 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
