@@ -170,6 +170,8 @@ expect gcd_u32           "Gcd_u32 check: EXACT"
 expect fib_u32           "Fib_u32 check: EXACT"
 expect reverse_bits_u32  "Reverse_bits_u32 check: EXACT"
 expect isqrt_u32         "Isqrt_u32 check: EXACT"
+expect pow_u32           "Pow_u32 check: EXACT"
+expect sum_digits_u32    "Sum_digits_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

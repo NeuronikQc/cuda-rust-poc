@@ -516,6 +516,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/isqrt_u32.rs`: integer square root via linear scan (find largest k with k·k ≤ n) using `mul.lo.u32`. Values 0..65535 → exact. Result **EXACT** (out[0]=3=isqrt(11), all_exact=true). Zero warnings.
 - Suite: 145 programs, ALL TESTS PASS (146 OK lines). shellcheck clean. README updated (145 programs). COMPLETE-DOSSIER.md regenerated (874,478 bytes, 175 sections).
 
+### Round 69 (2026-12-12): pow_u32 + sum_digits_u32
+
+- Added `src/pow_u32.rs`: a[i]^b[i] mod 2³² via repeated squaring (`mul.lo.u32` + `and.b32` + `shr.b32`). Base 1..256, exp 0..15 → exact. Result **EXACT** (out[0]=35831808=12⁷, all_exact=true). Zero warnings. (First draft used %d8 with only %d<8> declared → register-out-of-range load error 218; fixed by declaring %d<12>.)
+- Added `src/sum_digits_u32.rs`: sum decimal digits of each u32 via a `div.u32` loop (digit = n − (n/10)·10). Values across u32 range → exact. Result **EXACT** (out[0]=4, all_exact=true). Zero warnings.
+- Suite: 147 programs, ALL TESTS PASS (148 OK lines). shellcheck clean. README updated (147 programs). COMPLETE-DOSSIER.md regenerated (884,418 bytes, 177 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
