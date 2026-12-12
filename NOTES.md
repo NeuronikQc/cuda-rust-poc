@@ -448,6 +448,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/prod_f64.rs`: product of a u32 array via a single-thread sequential loop. Accumulator initialized to 1.0 via bit pattern 0x3FF0000000000000 (`mov.u64` + `mov.b64`, both validated), `mul.f64` per element, `cvt.rn.f64.u32` per element. Input integer-valued 1..3 (pattern 1,2,3 repeating), N=16 → product 2^5·3^5 = 7776 → exact. Result **EXACT** (out[0]=7776, expected=7776). First draft only stored one element (MISMATCH) — rewrote to compute the actual product; fixed `unused_parens` warnings.
 - Suite: 123 programs, ALL TESTS PASS (124 OK lines). shellcheck clean. README updated (123 programs). COMPLETE-DOSSIER.md regenerated (766,814 bytes, 153 sections).
 
+### Round 58 (2026-12-12): matvec_u32 + clamp_u32
+
+- Added `src/matvec_u32.rs`: matrix-vector multiply for u32 (`y[i]=Σₖ A[i][k]·x[k]`), one thread per row, sequential k-loop, `mul.lo.u32`+`add.u32`. Values 0..2, cols=32 → max sum 128, fits u32 → exact. Result **EXACT** (y[0]=42, all_exact=true). Renamed M/K to rows/cols to avoid non_snake_case warnings; the `A`/`hA` warnings are consistent with the existing codebase (matmul uses A/B/hA).
+- Added `src/clamp_u32.rs`: clamp a u32 array to [lo,hi] via `setp`+`selp` (`clamp(x,lo,hi)=min(max(x,lo),hi)`; `selp.type d,a,b,p` returns a when p true). Integer-valued 0..999, lo=100 hi=900 → exact. Result **EXACT** (out[0]=100, all_exact=true). Zero warnings.
+- Suite: 125 programs, ALL TESTS PASS (126 OK lines). shellcheck clean. README updated (125 programs). COMPLETE-DOSSIER.md regenerated (779,160 bytes, 155 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

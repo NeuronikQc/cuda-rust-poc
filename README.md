@@ -134,6 +134,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/min_u64.rs`](src/min_u64.rs) | Min of a u64 array via `atom.global.min.u64` (`out=min(x)`; accumulator initialized to u64::MAX via a kernel since `cuMemsetD8`→201 on GB10; integer-valued 0..255 → exact) | **EXACT** |
 | [`src/sum_f64.rs`](src/sum_f64.rs) | Sum of a u64 array via `atom.global.add.f64` (`out=Σx`; reads low 32 bits of each u64 element — integer-valued 0..255 → exact; accumulator zeroed by `cuMemAllocManaged`) | **EXACT** |
 | [`src/prod_f64.rs`](src/prod_f64.rs) | Product of a u32 array via a single-thread sequential loop (`out=Πx`; accumulator init 1.0 via bit pattern 0x3FF0000000000000, `mul.f64`; integer-valued 1..3 → exact) | **EXACT** |
+| [`src/matvec_u32.rs`](src/matvec_u32.rs) | Matrix-vector multiply for u32 (`y[i]=Σₖ A[i][k]·x[k]`; one thread per row, sequential k-loop, `mul.lo.u32`+`add.u32`; values 0..2, cols=32 → max sum 128 fits u32 → exact) | **EXACT** |
+| [`src/clamp_u32.rs`](src/clamp_u32.rs) | Clamp a u32 array to [lo,hi] via `setp`+`selp` (`clamp(x,lo,hi)=min(max(x,lo),hi)`; `selp.type d,a,b,p` returns a when p true; integer-valued 0..999, lo=100 hi=900 → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -191,7 +193,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 123 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 125 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

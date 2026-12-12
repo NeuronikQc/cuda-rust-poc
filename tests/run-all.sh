@@ -148,6 +148,8 @@ expect max_u64           "Max_u64 check: EXACT"
 expect min_u64           "Min_u64 check: EXACT"
 expect sum_f64           "Sum_f64 check: EXACT"
 expect prod_f64          "Prod_f64 check: EXACT"
+expect matvec_u32        "Matvec_u32 check: EXACT"
+expect clamp_u32         "Clamp_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
