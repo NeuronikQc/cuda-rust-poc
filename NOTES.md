@@ -442,6 +442,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/min_u64.rs`: min of a u64 array via `atom.global.min.u64`. Accumulator initialized to u64::MAX via a kernel (`init_max_u64`) using `mov.u64 %d, 18446744073709551615` — **new lesson**: `mov.u64` with immediate works for initializing a u64 accumulator. Input integer-valued (0..255) -> min is exact. Result **EXACT** (out[0]=0, expected=0). No bugs: EXACT on the first attempt.
 - Suite: 121 programs, ALL TESTS PASS. shellcheck clean. README updated (121 programs). COMPLETE-DOSSIER.md regenerated (756,961 bytes, 151 sections).
 
+### Round 57 (2026-12-12): sum_f64 + prod_f64
+
+- Added `src/sum_f64.rs`: sum of a u64 array via `atom.global.add.f64`. Reads the low 32 bits of each u64 element (integer-valued 0..255 → exact; stride-8 access verified by a standalone diagnostic: kernel_sum = cpu_sum = 8355840). Accumulator zeroed by `cuMemAllocManaged`. Result **EXACT** (out[0]=8355840, expected=8355840). First draft had a dead `ld.global.u64 %d5` load — removed it; fixed `unused_parens` warnings (zero-warning build).
+- Added `src/prod_f64.rs`: product of a u32 array via a single-thread sequential loop. Accumulator initialized to 1.0 via bit pattern 0x3FF0000000000000 (`mov.u64` + `mov.b64`, both validated), `mul.f64` per element, `cvt.rn.f64.u32` per element. Input integer-valued 1..3 (pattern 1,2,3 repeating), N=16 → product 2^5·3^5 = 7776 → exact. Result **EXACT** (out[0]=7776, expected=7776). First draft only stored one element (MISMATCH) — rewrote to compute the actual product; fixed `unused_parens` warnings.
+- Suite: 123 programs, ALL TESTS PASS (124 OK lines). shellcheck clean. README updated (123 programs). COMPLETE-DOSSIER.md regenerated (766,814 bytes, 153 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

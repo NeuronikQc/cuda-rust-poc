@@ -132,6 +132,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/prod_u32.rs`](src/prod_u32.rs) | Product of a u32 array via a sequential per-thread loop (`out=Πx`; integer-valued 1..3, N=16 → product in 1..3¹⁶ = 43046721 fits u32 → exact) | **EXACT** |
 | [`src/max_u64.rs`](src/max_u64.rs) | Max of a u64 array via `atom.global.max.u64` (`out=max(x)`; integer-valued 0..255 → exact; accumulator zeroed by `cuMemAllocManaged`) | **EXACT** |
 | [`src/min_u64.rs`](src/min_u64.rs) | Min of a u64 array via `atom.global.min.u64` (`out=min(x)`; accumulator initialized to u64::MAX via a kernel since `cuMemsetD8`→201 on GB10; integer-valued 0..255 → exact) | **EXACT** |
+| [`src/sum_f64.rs`](src/sum_f64.rs) | Sum of a u64 array via `atom.global.add.f64` (`out=Σx`; reads low 32 bits of each u64 element — integer-valued 0..255 → exact; accumulator zeroed by `cuMemAllocManaged`) | **EXACT** |
+| [`src/prod_f64.rs`](src/prod_f64.rs) | Product of a u32 array via a single-thread sequential loop (`out=Πx`; accumulator init 1.0 via bit pattern 0x3FF0000000000000, `mul.f64`; integer-valued 1..3 → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -189,7 +191,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 121 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 123 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 
