@@ -148,6 +148,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/avg_u32.rs`](src/avg_u32.rs) | Average = sum÷n of a u32 array via `div.u32` (single-thread sequential loop; integer division truncated; values 0..255, n=65536 → sum fits u32 → exact) | **EXACT** |
 | [`src/clamp_f32.rs`](src/clamp_f32.rs) | Clamp an f32 array to [lo, hi] via `min.f32`/`max.f32` (`clamp(x,lo,hi)=max(min(x,hi),lo)`; integer-valued 0..999, lo=100 hi=900 → exact) | **EXACT** |
 | [`src/minmax_f32.rs`](src/minmax_f32.rs) | Min and max of an f32 array via a single-thread sequential loop + `min.f32`/`max.f32` (integer-valued 0..255 → exact) | **EXACT** |
+| [`src/sum_f32.rs`](src/sum_f32.rs) | Sum an f32 array via `atom.global.add.f32` (integer-valued 0..255, n=65536 → sum < 2²⁴ → exact) | **EXACT** |
+| [`src/prod_wrap_u32.rs`](src/prod_wrap_u32.rs) | Product mod 2³² (natural u32 wraparound) of a u32 array via `mul.lo.u32`, single-thread sequential loop (all-odd values 1..255 → non-trivial odd result) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -205,7 +207,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 137 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 139 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

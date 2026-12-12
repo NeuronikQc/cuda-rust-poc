@@ -491,6 +491,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/minmax_f32.rs`: min and max of an f32 array via a single-thread sequential loop + `min.f32`/`max.f32`. Integer-valued 0..255 → exact. Result **EXACT** (min=0, max=255). Zero warnings.
 - Suite: 137 programs, ALL TESTS PASS (138 OK lines). shellcheck clean. README updated (137 programs). COMPLETE-DOSSIER.md regenerated (836,701 bytes, 167 sections).
 
+### Round 65 (2026-12-12): sum_f32 + prod_wrap_u32
+
+- Added `src/sum_f32.rs`: sum an f32 array via `atom.global.add.f32`. Integer-valued 0..255, n=65536 → sum < 2²⁴ → exact. Result **EXACT** (out[0]=8355840). Zero warnings.
+- Added `src/prod_wrap_u32.rs`: product mod 2³² (natural u32 wraparound) of a u32 array via `mul.lo.u32`, single-thread sequential loop. All-odd values 1..255 → non-trivial odd result. Result **EXACT** (out[0]=2805071873). Zero warnings.
+- Suite: 139 programs, ALL TESTS PASS (140 OK lines). shellcheck clean. README updated (139 programs). COMPLETE-DOSSIER.md regenerated (845,454 bytes, 169 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

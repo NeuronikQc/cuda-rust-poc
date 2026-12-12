@@ -162,6 +162,8 @@ expect ctz_u32           "Ctz_u32 check: EXACT"
 expect avg_u32           "Avg_u32 check: EXACT"
 expect clamp_f32         "Clamp_f32 check: EXACT"
 expect minmax_f32        "Minmax_f32 check: EXACT"
+expect sum_f32           "Sum_f32 check: EXACT"
+expect prod_wrap_u32     "Prod_wrap_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
