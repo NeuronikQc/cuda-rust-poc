@@ -510,6 +510,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Both first drafts had bugs (gcd: Rust semicolon in gcd fn + undefined END: label; fib: undefined END: label → load error 218). Fixed by restructuring to a single `END:` label and removing the stray semicolon.
 - Suite: 143 programs, ALL TESTS PASS (144 OK lines). shellcheck clean. README updated (143 programs). COMPLETE-DOSSIER.md regenerated (864,794 bytes, 173 sections).
 
+### Round 68 (2026-12-12): reverse_bits_u32 + isqrt_u32
+
+- Added `src/reverse_bits_u32.rs`: reverse the bits of each u32 via a 32-iteration loop (`shl`/`shr`/`and`/`or`). Input 0..65535 → exact. Result **EXACT** (out[0]=0, all_exact=true). Zero warnings.
+- Added `src/isqrt_u32.rs`: integer square root via linear scan (find largest k with k·k ≤ n) using `mul.lo.u32`. Values 0..65535 → exact. Result **EXACT** (out[0]=3=isqrt(11), all_exact=true). Zero warnings.
+- Suite: 145 programs, ALL TESTS PASS (146 OK lines). shellcheck clean. README updated (145 programs). COMPLETE-DOSSIER.md regenerated (874,478 bytes, 175 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.

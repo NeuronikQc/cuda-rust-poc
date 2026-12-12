@@ -168,6 +168,8 @@ expect fma_f32           "Fma_f32 check: EXACT"
 expect poly_f32          "Poly_f32 check: EXACT"
 expect gcd_u32           "Gcd_u32 check: EXACT"
 expect fib_u32           "Fib_u32 check: EXACT"
+expect reverse_bits_u32  "Reverse_bits_u32 check: EXACT"
+expect isqrt_u32         "Isqrt_u32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):
