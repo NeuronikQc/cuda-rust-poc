@@ -472,6 +472,13 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/abs_i32.rs`: absolute value of a signed i32 array via `setp.lt.s32`+`sub.u32`+`selp` (`abs(x)=(x<0)?-x:x`, `-x=0-x`). Values -1000..1000 → exact. Result **EXACT** (out[0]=1000, all_exact=true). Zero warnings.
 - Suite: 131 programs, ALL TESTS PASS (132 OK lines). shellcheck clean. README updated (131 programs). COMPLETE-DOSSIER.md regenerated (807,893 bytes, 161 sections).
 
+### Round 62 (2026-12-12): parity_u32 + swap_bytes_u32
+
+- Added `src/parity_u32.rs`: parity (XOR of all bits) of a u32 array via `popc.b32` then `and.b32` with 1 (`parity(x)=popcount(x)%2`). Result **EXACT** (out[0]=1, all_exact=true). Zero warnings.
+- Added `src/swap_bytes_u32.rs`: byte-swap (bswap) of a u32 array via `and.b32`/`shl.b32`/`shr.b32`/`or.b32` (`bswap(x)=((x&0xFF)<<24)|((x&0xFF00)<<8)|((x&0xFF0000)>>8)|((x&0xFF000000)>>24)`). Result **EXACT** (out[0]=0x0b000000 = bswap of 11, all_exact=true). Zero warnings.
+- Chose both over f32 min/max via atom because f32 atom min/max were not previously validated (kept this round to validated-instruction-only additions).
+- Suite: 133 programs, ALL TESTS PASS (134 OK lines). shellcheck clean. README updated (133 programs). COMPLETE-DOSSIER.md regenerated (817,430 bytes, 163 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
