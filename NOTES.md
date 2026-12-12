@@ -375,6 +375,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/le_f64.rs`: less-or-equal check of two f64 arrays (a, b) -> `out = (a <= b) ? 1.0 : 0.0`. `p = (a <= b)` via `setp.le.f64`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64`. `selp` returns first operand when p true: `selp(one, zero, p) = (p ? one : zero)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=0, out[65535]=0). No bugs: EXACT on the first attempt.
 - Suite: 99 programs, ALL TESTS PASS. shellcheck clean. README updated (99 programs). COMPLETE-DOSSIER.md regenerated (640,120 bytes, 129 sections).
 
+### Round 46 (2026-12-12): ge_f64 + neg_f64
+
+- Added `src/ge_f64.rs`: greater-or-equal check of two f64 arrays (a, b) -> `out = (a >= b) ? 1.0 : 0.0`. `p = (a >= b)` via `setp.ge.f64`. `1.0` via `cvt.rn.f64.u32(r=1)`; `0.0` via `sub.f64`. `selp` returns first operand when p true: `selp(one, zero, p) = (p ? one : zero)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=1, out[65535]=1). No bugs: EXACT on the first attempt (the `selp` operand-order lesson from rounds 39-45 applied correctly).
+- Added `src/neg_f64.rs`: negation of a f64 array -> `out = -x`. `neg = 0.0 - x` via `sub.f64(zero, x)`. `0.0` via `sub.f64(x, x)`. Input integer-valued (-128..127) -> exact. Result **EXACT** (out[0]=117, out[65535]=-102). No bugs: EXACT on the first attempt.
+- Suite: 101 programs, ALL TESTS PASS. shellcheck clean. README updated (101 programs). COMPLETE-DOSSIER.md regenerated (650,702 bytes, 131 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
