@@ -154,6 +154,8 @@ expect dot_u32           "Dot_u32 check: EXACT"
 expect sum_u64           "Sum_u64 check: EXACT"
 expect rot_u32           "Rot_u32 check: EXACT"
 expect prefix_u64        "Prefix_u64 check: EXACT"
+expect sign_i32          "Sign_i32 check: EXACT"
+expect abs_i32           "Abs_i32 check: EXACT"
 expect softmax    "Softmax check: OK"
 
 # Diagnostic programs (documented GB10 behavior):

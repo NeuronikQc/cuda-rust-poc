@@ -140,6 +140,8 @@ the binary and JIT-compiled by the driver on first launch.
 | [`src/sum_u64.rs`](src/sum_u64.rs) | Sum of a u64 array via `atom.global.add.u64` with .u64 source (validated; values 0..255, max sum 65536·255=16711680 fits u64 → exact; accumulator zeroed by `cuMemAllocManaged`) | **EXACT** |
 | [`src/rot_u32.rs`](src/rot_u32.rs) | Rotate-left a u32 array by k bits via `shl.b32`+`shr.b32`+`or.b32` (`rotl(x,k)=(x<<k)｜(x>>(32-k))`; k=7 fixed; bit-exact) | **EXACT** |
 | [`src/prefix_u64.rs`](src/prefix_u64.rs) | Prefix sum of a u64 array via Hillis-Steele scan (global memory + `bar.sync`, single block n=256; **`bar.sync` required between the copy step and the scan to avoid a race**); values 0..255 → exact | **EXACT** |
+| [`src/sign_i32.rs`](src/sign_i32.rs) | Sign of a signed i32 array via `setp.lt.s32`/`setp.gt.s32`+`selp` (`sign(x)=-1/0/1`; values -100..100 → exact) | **EXACT** |
+| [`src/abs_i32.rs`](src/abs_i32.rs) | Absolute value of a signed i32 array via `setp.lt.s32`+`sub.u32`+`selp` (`abs(x)=(x<0)?-x:x`, `-x=0-x`; values -1000..1000 → exact) | **EXACT** |
 | [`src/bandwidth.rs`](src/bandwidth.rs) | Bandwidth probe: 64 MB copy kernel, effective throughput estimate | measured (honest estimate) |
 | [`src/device_info.rs`](src/device_info.rs) | Device attributes via `cuDeviceGetAttribute` (constants verified against local cuda.h) | informational |
 | [`src/memtest.rs`](src/memtest.rs) | Memory API test: `cuMemAlloc`, `cuMemAllocManaged`, memcpy, `cuMemHostAlloc` | GB10 diagnostic (see limits) |
@@ -197,7 +199,7 @@ reference machine only.
 ## Build
 
 ```bash
-./build.sh          # compiles the 129 programs with rustc -O (no other dependency)
+./build.sh          # compiles the 131 programs with rustc -O (no other dependency)
 ./tests/run-all.sh  # recompile + run everything + check expected results
 ```
 

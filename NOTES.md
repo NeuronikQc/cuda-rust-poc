@@ -466,6 +466,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/prefix_u64.rs`: prefix sum of a u64 array via Hillis-Steele scan (global memory + `bar.sync`, single block n=256). **Bug found and fixed**: the first draft had no `bar.sync` between the copy step and the scan loop, causing a race condition (MISMATCH, all_exact=false, out[n-1] happened to match the total). Adding `bar.sync 0` after the copy fixed it. Result **EXACT** (out[n-1]=32640, all_exact=true), consistent across 3 runs. **New lesson: a `bar.sync` is required between a copy step and a subsequent in-place scan to avoid a race.**
 - Suite: 129 programs, ALL TESTS PASS (130 OK lines). shellcheck clean. README updated (129 programs). COMPLETE-DOSSIER.md regenerated (798,231 bytes, 159 sections).
 
+### Round 61 (2026-12-12): sign_i32 + abs_i32
+
+- Added `src/sign_i32.rs`: sign of a signed i32 array via `setp.lt.s32`/`setp.gt.s32`+`selp` (`sign(x)=-1/0/1`). Values -100..100 → exact. Result **EXACT** (out[0]=-1, all_exact=true). Zero warnings. **New lesson**: `setp.lt.s32`/`setp.gt.s32` are validated.
+- Added `src/abs_i32.rs`: absolute value of a signed i32 array via `setp.lt.s32`+`sub.u32`+`selp` (`abs(x)=(x<0)?-x:x`, `-x=0-x`). Values -1000..1000 → exact. Result **EXACT** (out[0]=1000, all_exact=true). Zero warnings.
+- Suite: 131 programs, ALL TESTS PASS (132 OK lines). shellcheck clean. README updated (131 programs). COMPLETE-DOSSIER.md regenerated (807,893 bytes, 161 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
