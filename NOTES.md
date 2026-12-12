@@ -454,6 +454,12 @@ surpasses the reference system performance (C++ baseline) on a free GPU.
 - Added `src/clamp_u32.rs`: clamp a u32 array to [lo,hi] via `setp`+`selp` (`clamp(x,lo,hi)=min(max(x,lo),hi)`; `selp.type d,a,b,p` returns a when p true). Integer-valued 0..999, lo=100 hi=900 → exact. Result **EXACT** (out[0]=100, all_exact=true). Zero warnings.
 - Suite: 125 programs, ALL TESTS PASS (126 OK lines). shellcheck clean. README updated (125 programs). COMPLETE-DOSSIER.md regenerated (779,160 bytes, 155 sections).
 
+### Round 59 (2026-12-12): dot_u32 + sum_u64
+
+- Added `src/dot_u32.rs`: dot product of two u32 arrays via `atom.global.add.u32` (`out=Σa[i]·b[i]`). Values 0..2, products 0..4, max sum 65536·4=262144, fits u32 → exact. Result **EXACT** (out[0]=87382, expected=87382). Zero warnings.
+- Added `src/sum_u64.rs`: sum of a u64 array via `atom.global.add.u64` with .u64 source (validated; .u32 source is rejected). Values 0..255, max sum 65536·255=16711680, fits u64 → exact. Result **EXACT** (out[0]=8355840, expected=8355840). Zero warnings.
+- Suite: 127 programs, ALL TESTS PASS (128 OK lines). shellcheck clean. README updated (127 programs). COMPLETE-DOSSIER.md regenerated (788,515 bytes, 157 sections).
+
 ## Next step (if resumed)
 
 - Optional out-of-scope extensions: cuBLAS/cuDNN/NVRTC/multi-GPU.
